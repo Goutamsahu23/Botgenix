@@ -30,6 +30,10 @@ model Organization {
 
   members     OrgMember[]
   bots        Bot[]
+  apiKeys        ApiKey[]
+  documents      Document[]
+  conversations  Conversation[]
+  subscriptions  Subscription[]
 }
 
 model OrgMember {
@@ -59,10 +63,131 @@ model Bot {
   createdAt       DateTime      @default(now())
 
   organization    Organization  @relation(fields: [organizationId], references: [id])
+  apiKeys        ApiKey[]
+  documents      Document[]
+  conversations  Conversation[]
+  description      String?
+  themeColor       String?
+  allowedDomains   String[]
 }
 
 enum OrgRole {
   OWNER
   ADMIN
   MEMBER
+}
+
+
+model ApiKey {
+  id              String        @id @default(cuid())
+
+  organizationId  String
+  botId           String
+
+  name            String
+  keyHash         String        @unique
+  keyPrefix       String
+
+  createdAt       DateTime      @default(now())
+
+  organization    Organization  @relation(fields: [organizationId], references: [id])
+  bot             Bot           @relation(fields: [botId], references: [id])
+}
+
+model Document {
+  id              String        @id @default(cuid())
+
+  organizationId  String
+  botId           String
+
+  fileName        String
+  fileUrl         String
+
+  status          DocumentStatus @default(PENDING)
+
+  createdAt       DateTime      @default(now())
+
+  organization    Organization  @relation(fields: [organizationId], references: [id])
+  bot             Bot           @relation(fields: [botId], references: [id])
+}
+
+model Conversation {
+  id              String        @id @default(cuid())
+
+  organizationId  String
+  botId           String
+
+  visitorId       String?
+
+  createdAt       DateTime      @default(now())
+
+  organization    Organization  @relation(fields: [organizationId], references: [id])
+  bot             Bot           @relation(fields: [botId], references: [id])
+
+  messages        Message[]
+}
+
+model Message {
+  id                String          @id @default(cuid())
+
+  conversationId    String
+
+  role              MessageRole
+
+  content           String
+
+  createdAt         DateTime        @default(now())
+
+  conversation      Conversation    @relation(fields: [conversationId], references: [id])
+}
+
+model Plan {
+  id                String          @id @default(cuid())
+
+  name              String          @unique
+
+  maxBots           Int
+  maxDocuments      Int
+  maxMessages       Int
+
+  price             Float
+
+  createdAt         DateTime        @default(now())
+
+  subscriptions     Subscription[]
+}
+
+model Subscription {
+  id                String              @id @default(cuid())
+
+  organizationId    String
+  planId            String
+
+  status            SubscriptionStatus  @default(ACTIVE)
+
+  currentPeriodEnd  DateTime
+
+  createdAt         DateTime            @default(now())
+
+  organization      Organization        @relation(fields: [organizationId], references: [id])
+  plan              Plan                @relation(fields: [planId], references: [id])
+}
+
+enum DocumentStatus {
+  PENDING
+  PROCESSING
+  INDEXED
+  FAILED
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  PAST_DUE
 }

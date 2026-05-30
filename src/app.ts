@@ -11,6 +11,9 @@ import { prisma } from "@/config/database";
 
 
 import authRoutes from "@/modules/auth/auth.routes";
+import organizationRoutes from "@/modules/organizations/organizations.routes";
+import botsRoutes from "@/modules/bots/bots.routes";
+import apiKeysRoutes from "@/modules/api-keys/apiKeys.routes";
 
 const app = express();
 
@@ -51,6 +54,16 @@ app.get("/db-test", async (req, res) => {
 
 
 app.use("/api/v1/auth", authRoutes);
+app.use(
+  "/api/v1/organizations",
+  organizationRoutes
+);
+
+app.use("/api/v1/bots", botsRoutes);
+app.use(
+  "/api/v1",
+  apiKeysRoutes
+);
 
 app.use(errorHandler);
 
