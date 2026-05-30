@@ -14,6 +14,7 @@ import authRoutes from "@/modules/auth/auth.routes";
 import organizationRoutes from "@/modules/organizations/organizations.routes";
 import botsRoutes from "@/modules/bots/bots.routes";
 import apiKeysRoutes from "@/modules/api-keys/apiKeys.routes";
+import documentsRoutes from "@/modules/documents/documents.routes";
 
 const app = express();
 
@@ -63,6 +64,11 @@ app.use("/api/v1/bots", botsRoutes);
 app.use(
   "/api/v1",
   apiKeysRoutes
+);
+
+app.use(
+  "/api/v1/documents",
+  documentsRoutes
 );
 
 app.use(errorHandler);
