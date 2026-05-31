@@ -7,11 +7,18 @@ import {
   getCurrentOrg,
   updateCurrentOrg,
   getMembers,
+  createOrg,
 } from "./organizations.controller";
 
 const router = Router();
 
 router.use(authenticate);
+
+router.post(
+  "/create-org",
+  createOrg
+);
+
 router.use(resolveOrg);
 
 router.get("/current", getCurrentOrg);

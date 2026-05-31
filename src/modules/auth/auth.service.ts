@@ -6,7 +6,6 @@ interface RegisterInput {
   name: string;
   email: string;
   password: string;
-  organizationName: string;
 }
 
 export const registerUser = async (data: RegisterInput) => {
@@ -28,20 +27,6 @@ export const registerUser = async (data: RegisterInput) => {
       email: data.email,
       password: hashedPassword,
 
-      memberships: {
-        create: {
-          role: "OWNER",
-
-          organization: {
-            create: {
-              name: data.organizationName,
-              slug: data.organizationName
-                .toLowerCase()
-                .replace(/\s+/g, "-"),
-            },
-          },
-        },
-      },
     },
   });
 

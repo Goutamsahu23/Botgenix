@@ -5,8 +5,8 @@ import { registerSchema } from "./auth.schema";
 
 export const register = async (req: Request, res: Response) => {
     try {
-        const { name, email, password, organizationName } = registerSchema.parse(req.body);
-        const result = await registerUser({ name, email, password, organizationName });
+        const { name, email, password } = registerSchema.parse(req.body);
+        const result = await registerUser({ name, email, password });
 
         res.cookie("token", result.token, {
             httpOnly: true,
