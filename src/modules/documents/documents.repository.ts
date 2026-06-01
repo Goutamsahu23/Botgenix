@@ -7,19 +7,39 @@ export const createDocumentRepo =
     });
   };
 
-export const getDocumentsRepo =
-  async (
-    organizationId: string,
-    botId: string
-  ) => {
-    return prisma.document.findMany({
-      where: {
-        organizationId,
-        botId,
-      },
+export const getDocumentsRepo = async (
+  organizationId: string,
+  botId: string
+) => {
+  return prisma.document.findMany({
+    where: {
+      organizationId,
+      botId,
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+};
 
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
-  };
+export const findDocumentByIdRepo = async (
+  organizationId: string,
+  documentId: string
+) => {
+  return prisma.document.findFirst({
+    where: {
+      id: documentId,
+      organizationId,
+    },
+  });
+};
+
+export const updateDocumentStatusRepo = async (
+  documentId: string,
+  status: "PENDING" | "PROCESSING" | "INDEXED" | "FAILED"
+) => {
+  return prisma.document.update({
+    where: { id: documentId },
+    data: { status },
+  });
+};
