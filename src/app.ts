@@ -15,6 +15,8 @@ import organizationRoutes from "@/modules/organizations/organizations.routes";
 import botsRoutes from "@/modules/bots/bots.routes";
 import apiKeysRoutes from "@/modules/api-keys/apiKeys.routes";
 import documentsRoutes from "@/modules/documents/documents.routes";
+import chatRoutes
+  from "@/modules/chat/chat.routes";
 
 const app = express();
 
@@ -61,6 +63,12 @@ app.use(
 );
 
 app.use("/api/v1/bots", botsRoutes);
+
+app.use(
+  "/api/v1/chat",
+  chatRoutes
+);
+
 app.use(
   "/api/v1",
   apiKeysRoutes
@@ -70,6 +78,7 @@ app.use(
   "/api/v1/documents",
   documentsRoutes
 );
+
 
 app.use(errorHandler);
 
