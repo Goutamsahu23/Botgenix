@@ -5,9 +5,12 @@ import { Worker } from "bullmq";
 import { redisConnection } from "@/config/redis";
 import { prisma } from "@/config/database";
 import { downloadObject } from "@/services/storage/s3.service";
-import { indexDocument } from "@/services/search/org-index.service";
+import { indexDocumentChunks } from "@/services/search/org-index.service";
 
 import { extractPdfText } from "./parsers/pdf.parser";
+
+import { chunkText }
+  from "@/utils/chunkText";
 
 export const documentWorker = new Worker(
   "document-processing",
@@ -32,17 +35,29 @@ export const documentWorker = new Worker(
       throw new Error("Document not found");
     }
 
+    const trimmed = text.trim();
+
+    if (!trimmed) {
+      throw new Error("No text extracted from PDF");
+    }
+
+    const chunks = chunkText(trimmed);
     const indexName = `org_${document.organizationId}`;
 
-    await indexDocument(document.organizationId, {
-      id: document.id,
-      organizationId: document.organizationId,
-      botId: document.botId,
-      content: text,
-      fileName: document.fileName,
-    });
+    await indexDocumentChunks(
+      document.organizationId,
+      {
+        id: document.id,
+        organizationId: document.organizationId,
+        botId: document.botId,
+        fileName: document.fileName,
+      },
+      chunks
+    );
 
-    console.log(`Indexed document ${documentId} in ${indexName}`);
+    console.log(
+      `Indexed ${chunks.length} chunk(s) for document ${documentId} in ${indexName}`
+    );
 
     await prisma.document.update({
       where: { id: documentId },
