@@ -1,6 +1,6 @@
 export const chunkText = (
     text: string,
-    chunkSize = 200
+    chunkSize = 800
   ) => {
     const chunks: string[] = [];
   

@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
     "name": "Botgenix API",
-    "description": "Collection for all Botgenix backend routes.\n\n## Setup\n1. Import `botgenix-api.postman_environment.json` (or set collection variables).\n2. Start the server: `pnpm dev`\n3. Run **Auth → Register** (or **Login**) — creates user only.\n4. Run **Organizations → Create Org** — auto-saves `orgId`.\n5. Run **Bots → Create Bot** to auto-save `botId`.\n6. Run **API Keys → Create API Key** to auto-save `apiKeyId`.\n\n## Auth\nProtected routes use an httpOnly `token` cookie set by Register/Login. Postman stores cookies automatically.\n\nOrg-scoped routes require header: `x-org-id: {{orgId}}`\n\n## Multi-user note\nInvite/join is not implemented yet. Each user registers separately; use **Create Org** to create a new organization for that user.",
+    "description": "Collection for all Botgenix backend routes.\n\n## Setup\n1. Import `botgenix-api.postman_environment.json`.\n2. Start API: `pnpm dev` and worker: `pnpm worker` (documents + Meilisearch).\n3. **Auth → Register** (or Login) — cookie `token`.\n4. **Organizations → Create Org** — saves `orgId`.\n5. **Bots → Create Bot** — saves `botId`.\n6. **API Keys → Create API Key** — saves `rawApiKey` (shown once) and `apiKeyId`.\n7. **Documents** — generate URL → PUT file to `uploadUrl` in Postman or curl → **Confirm Upload**.\n8. **Chat → Send Message** — header `x-api-key` only (no cookie / no `x-org-id`).\n\n## Auth\nDashboard routes: cookie + `x-org-id: {{orgId}}`.\nChat: `x-api-key: {{rawApiKey}}` only.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -10,6 +10,11 @@
     { "key": "orgId", "value": "" },
     { "key": "botId", "value": "" },
     { "key": "apiKeyId", "value": "" },
+    { "key": "rawApiKey", "value": "" },
+    { "key": "documentId", "value": "" },
+    { "key": "uploadUrl", "value": "" },
+    { "key": "fileKey", "value": "" },
+    { "key": "chatQuestion", "value": "What is the hostel fee?" },
     { "key": "userEmail", "value": "test@example.com" },
     { "key": "userPassword", "value": "password123" },
     { "key": "orgName", "value": "Acme Corp" },
@@ -473,8 +478,11 @@
                 "exec": [
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
-                  "if (json.data && json.data.id) {",
-                  "    pm.collectionVariables.set('apiKeyId', json.data.id);",
+                  "if (json.data && json.data.apiKey && json.data.apiKey.id) {",
+                  "    pm.collectionVariables.set('apiKeyId', json.data.apiKey.id);",
+                  "}",
+                  "if (json.data && json.data.rawKey) {",
+                  "    pm.collectionVariables.set('rawApiKey', json.data.rawKey);",
                   "}"
                 ],
                 "type": "text/javascript"
@@ -556,7 +564,37 @@
                   "const json = pm.response.json();",
                   "if (json.data && json.data.uploadUrl) {",
                   "    pm.collectionVariables.set('uploadUrl', json.data.uploadUrl);",
+                  "}",
+                  "if (json.data && json.data.document && json.data.document.id) {",
+                  "    pm.collectionVariables.set('documentId', json.data.document.id);",
+                  "}",
+                  "if (json.data && json.data.fileKey) {",
+                  "    pm.collectionVariables.set('fileKey', json.data.fileKey);",
                   "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm Upload",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "url": "{{baseUrl}}/api/v1/documents/{{documentId}}/confirm-upload",
+            "description": "Run after PUTting the PDF to {{uploadUrl}}. Requires `pnpm worker` for indexing."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Queued for processing', () => pm.expect(json.success).to.eql(true));"
                 ],
                 "type": "text/javascript"
               }
@@ -577,7 +615,73 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.length > 0 && !pm.collectionVariables.get('documentId')) {",
+                  "    pm.collectionVariables.set('documentId', json.data[0].id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Chat",
+      "description": "Public widget API. Uses x-api-key only — no auth cookie or x-org-id.",
+      "item": [
+        {
+          "name": "Send Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-api-key", "value": "{{rawApiKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"{{chatQuestion}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/chat/message"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Has answer', () => {",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.data.answer).to.be.a('string');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send Message (missing API key — 401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"Hello\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/chat/message"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));"
                 ],
                 "type": "text/javascript"
               }
@@ -718,7 +822,26 @@
               "raw": "{\n  \"name\": \"Dev Key\"\n}"
             },
             "url": "{{baseUrl}}/api/v1/bots/{{botId}}/api-keys"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const json = pm.response.json();",
+                  "    if (json.data && json.data.apiKey && json.data.apiKey.id) {",
+                  "        pm.collectionVariables.set('apiKeyId', json.data.apiKey.id);",
+                  "    }",
+                  "    if (json.data && json.data.rawKey) {",
+                  "        pm.collectionVariables.set('rawApiKey', json.data.rawKey);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
         },
         {
           "name": "8. Generate Upload URL",
@@ -733,7 +856,63 @@
               "raw": "{\n  \"fileName\": \"sample.pdf\",\n  \"contentType\": \"application/pdf\",\n  \"botId\": \"{{botId}}\"\n}"
             },
             "url": "{{baseUrl}}/api/v1/documents/generate-upload-url"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const json = pm.response.json();",
+                  "    if (json.data && json.data.uploadUrl) {",
+                  "        pm.collectionVariables.set('uploadUrl', json.data.uploadUrl);",
+                  "    }",
+                  "    if (json.data && json.data.document && json.data.document.id) {",
+                  "        pm.collectionVariables.set('documentId', json.data.document.id);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "9. Confirm Upload",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "url": "{{baseUrl}}/api/v1/documents/{{documentId}}/confirm-upload",
+            "description": "After manually PUTting PDF to uploadUrl. Wait for worker INDEXED before chat."
           }
+        },
+        {
+          "name": "10. Send Chat Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-api-key", "value": "{{rawApiKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"{{chatQuestion}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/chat/message"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
         }
       ]
     }
