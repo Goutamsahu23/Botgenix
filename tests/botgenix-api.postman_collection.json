@@ -15,6 +15,8 @@
     { "key": "uploadUrl", "value": "" },
     { "key": "fileKey", "value": "" },
     { "key": "chatQuestion", "value": "What is the hostel fee?" },
+    { "key": "followUpQuestion", "value": "What about security deposit?" },
+    { "key": "conversationId", "value": "" },
     { "key": "userEmail", "value": "test@example.com" },
     { "key": "userPassword", "value": "password123" },
     { "key": "orgName", "value": "Acme Corp" },
@@ -656,6 +658,40 @@
                   "pm.test('Has answer', () => {",
                   "    pm.expect(json.success).to.eql(true);",
                   "    pm.expect(json.data.answer).to.be.a('string');",
+                  "});",
+                  "if (json.data && json.data.conversationId) {",
+                  "    pm.collectionVariables.set('conversationId', json.data.conversationId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send Follow-up Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-api-key", "value": "{{rawApiKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"{{followUpQuestion}}\",\n  \"conversationId\": \"{{conversationId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/chat/message",
+            "description": "Run after Send Message. Uses saved conversationId for contextual follow-ups."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Same conversation', () => {",
+                  "    pm.expect(json.data.conversationId).to.eql(pm.collectionVariables.get('conversationId'));",
                   "});"
                 ],
                 "type": "text/javascript"

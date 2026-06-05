@@ -1,34 +1,52 @@
-import { Request, Response }
-  from "express";
+import { Request, Response } from "express";
 
-import { askQuestion }
-  from "./chat.service";
+import {
+  askQuestion,
+  ConversationNotFoundError,
+} from "./chat.service";
+import { askQuestionSchema } from "./chat.schema";
 
-export const askQuestionController =
-  async (
-    req: Request,
-    res: Response
-  ) => {
-    try {
-      const result =
-        await askQuestion(
-          req.organization!.id,
+export const askQuestionController = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+    const { question, conversationId, visitorId } =
+      askQuestionSchema.parse(req.body);
 
-          req.bot!.id,
+    const result = await askQuestion(
+      req.organization!.id,
+      req.bot!.id,
+      question,
+      conversationId,
+      visitorId
+    );
 
-          req.body.question
-        );
-
-      return res.json({
-        success: true,
-        data: result,
-      });
-    } catch (error) {
-      console.error(error);
-
-      return res.status(500).json({
+    return res.json({
+      success: true,
+      data: result,
+    });
+  } catch (error: any) {
+    if (error.name === "ZodError") {
+      return res.status(400).json({
         success: false,
-        message: "Something went wrong",
+        message: "Invalid request body",
+        errors: error.issues,
       });
     }
-  };
+
+    if (error instanceof ConversationNotFoundError) {
+      return res.status(404).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    console.error(error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Something went wrong",
+    });
+  }
+};

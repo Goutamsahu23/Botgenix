@@ -1,72 +1,127 @@
-import { prisma } from "@/config/database";
+import { searchKnowledge } from "@/services/search/meilisearch.service";
+import { buildChatMessages } from "@/services/ai/promptBuilder";
+import { generateAIResponse } from "@/services/ai/groq.service";
+import { buildSearchQuery } from "@/utils/buildSearchQuery";
+import { normalizeQuery } from "@/utils/normalizeQuery";
+import { Message } from "@/generated/prisma/client";
 
-import { searchKnowledge }
-  from "@/services/search/meilisearch.service";
+import {
+  appendMessagesRepo,
+  createConversationRepo,
+  findConversationByIdRepo,
+  getConversationMessagesRepo,
+  getConversationWithMessagesRepo,
+} from "./chat.repository";
 
-import { normalizeQuery }
-  from "@/utils/normalizeQuery";
+const NO_CONTEXT_ANSWER =
+  "I don't have enough information in my knowledge base to answer that question.";
 
-import { buildPrompt }
-  from "@/services/ai/promptBuilder";
+export class ConversationNotFoundError extends Error {
+  statusCode = 404;
 
-import { generateAIResponse }
-  from "@/services/ai/groq.service";
+  constructor() {
+    super("Conversation not found");
+    this.name = "ConversationNotFoundError";
+  }
+}
 
-export const askQuestion =
-  async (
-    organizationId: string,
-    botId: string,
-    question: string
-  ) => {
-    const normalized =
-      normalizeQuery(question);
+const searchWithFallback = async (
+  organizationId: string,
+  botId: string,
+  question: string,
+  history: { role: string; content: string }[]
+) => {
+  const primaryQuery = normalizeQuery(
+    buildSearchQuery(question, history)
+  );
 
-    const hits =
-    await searchKnowledge(
+  if (primaryQuery.length > 0) {
+    const hits = await searchKnowledge(
       organizationId,
       botId,
-      normalized
+      primaryQuery
     );
 
-    const context = hits
-      .map((hit: any) => hit.content)
-      .join("\n");
+    if (hits.length > 0) {
+      return hits;
+    }
+  }
 
-    const prompt =
-      buildPrompt(
-        context,
-        question
-      );
+  const fallbackQuery = normalizeQuery(question);
 
-    const answer =
-      await generateAIResponse(
-        prompt
-      );
+  if (fallbackQuery.length === 0) {
+    return [];
+  }
 
-    const conversation =
-      await prisma.conversation.create({
-        data: {
-          organizationId,
-          botId,
+  return searchKnowledge(organizationId, botId, fallbackQuery);
+};
 
-          messages: {
-            create: [
-              {
-                role: "USER",
-                content: question,
-              },
+export const askQuestion = async (
+  organizationId: string,
+  botId: string,
+  question: string,
+  conversationId?: string,
+  visitorId?: string
+) => {
+  let activeConversationId = conversationId;
+  let history: Message[] = [];
 
-              {
-                role: "ASSISTANT",
-                content: answer || "",
-              },
-            ],
-          },
-        },
-      });
+  if (conversationId) {
+    const existingConversation = await findConversationByIdRepo(
+      organizationId,
+      botId,
+      conversationId
+    );
 
-    return {
-      answer,
-      conversation,
-    };
+    if (!existingConversation) {
+      throw new ConversationNotFoundError();
+    }
+
+    history = await getConversationMessagesRepo(conversationId);
+  }
+
+  const hits = await searchWithFallback(
+    organizationId,
+    botId,
+    question,
+    history
+  );
+
+  const context = hits.map((hit) => hit.content).join("\n\n");
+
+  let answer: string;
+
+  if (hits.length === 0 && history.length === 0) {
+    answer = NO_CONTEXT_ANSWER;
+  } else {
+    const messages = buildChatMessages(context, history, question);
+    answer = (await generateAIResponse(messages)) ?? NO_CONTEXT_ANSWER;
+  }
+
+  if (!activeConversationId) {
+    const conversation = await createConversationRepo({
+      organizationId,
+      botId,
+      visitorId,
+    });
+
+    activeConversationId = conversation.id;
+  }
+
+  await appendMessagesRepo(activeConversationId, [
+    { role: "USER", content: question },
+    { role: "ASSISTANT", content: answer },
+  ]);
+
+  const conversation = await getConversationWithMessagesRepo(
+    organizationId,
+    botId,
+    activeConversationId
+  );
+
+  return {
+    answer,
+    conversationId: activeConversationId,
+    conversation,
   };
+};
