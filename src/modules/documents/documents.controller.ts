@@ -5,17 +5,22 @@ import {
   confirmDocumentUpload,
   getDocuments,
 } from "./documents.service";
+import { generateUploadSchema } from "./documents.schema";
+import { respondServiceError } from "@/utils/serviceError";
 
 export const generateUploadController = async (
   req: Request,
   res: Response
 ) => {
   try {
+    const body = generateUploadSchema.parse(req.body);
+
     const result = await generateDocumentUpload(
       req.ctx!.org.id,
-      req.body.botId,
-      req.body.fileName,
-      req.body.contentType
+      body.botId,
+      body.fileName,
+      body.contentType,
+      body.fileSizeBytes
     );
 
     return res.json({
@@ -23,10 +28,7 @@ export const generateUploadController = async (
       data: result,
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-    });
+    return respondServiceError(res, error);
   }
 };
 

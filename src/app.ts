@@ -6,6 +6,7 @@ import pinoHttp from "pino-http";
 
 import { logger } from "@/utils/logger";
 import { errorHandler } from "@/middleware/errorHandler";
+import { stripeWebhookController } from "@/modules/billing/billing.controller";
 
 import { prisma } from "@/config/database";
 
@@ -15,6 +16,8 @@ import organizationRoutes from "@/modules/organizations/organizations.routes";
 import botsRoutes from "@/modules/bots/bots.routes";
 import apiKeysRoutes from "@/modules/api-keys/apiKeys.routes";
 import documentsRoutes from "@/modules/documents/documents.routes";
+import analyticsRoutes from "@/modules/analytics/analytics.routes";
+import billingRoutes from "@/modules/billing/billing.routes";
 import chatRoutes
   from "@/modules/chat/chat.routes";
 
@@ -27,6 +30,12 @@ app.use(
     origin: true,
     credentials: true,
   })
+);
+
+app.post(
+  "/api/v1/billing/webhook",
+  express.raw({ type: "application/json" }),
+  stripeWebhookController
 );
 
 app.use(express.json());
@@ -79,6 +88,8 @@ app.use(
   documentsRoutes
 );
 
+app.use("/api/v1/analytics", analyticsRoutes);
+app.use("/api/v1/billing", billingRoutes);
 
 app.use(errorHandler);
 

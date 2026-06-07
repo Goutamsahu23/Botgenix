@@ -4,11 +4,16 @@ import {
   getOrganizationMembers,
   createOrganizationRepo,
 } from "./organizations.repository";
+import { assignFreePlanToOrganization } from "@/modules/billing/billing.service";
 
 export const createOrganization = async (userId: string, name: string) => {
   const slug = name.toLowerCase().replace(/\s+/g, "-");
 
-  return createOrganizationRepo(userId, name, slug);
+  const organization = await createOrganizationRepo(userId, name, slug);
+
+  await assignFreePlanToOrganization(organization.id);
+
+  return organization;
 };
 
 export const getCurrentOrganization = async (organizationId: string) => {

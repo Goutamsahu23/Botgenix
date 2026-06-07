@@ -3,6 +3,9 @@ import crypto from "crypto";
 import { generateUploadUrl } from "@/services/storage/s3.service";
 import { documentQueue } from "@/jobs/document-processing/documentProcessing.queue";
 
+import { recordStorageUsage } from "@/services/usage/usage.service";
+import { assertCanUploadDocument } from "@/services/limits/limit.service";
+
 import {
   createDocumentRepo,
   findDocumentByIdRepo,
@@ -14,8 +17,11 @@ export const generateDocumentUpload = async (
   organizationId: string,
   botId: string,
   fileName: string,
-  contentType: string
+  contentType: string,
+  fileSizeBytes?: number
 ) => {
+  await assertCanUploadDocument(organizationId, fileSizeBytes ?? 0);
+
   const fileKey = `orgs/${organizationId}/documents/${crypto.randomUUID()}-${fileName}`;
 
   const uploadUrl = await generateUploadUrl(fileKey, contentType);
@@ -27,8 +33,17 @@ export const generateDocumentUpload = async (
     botId,
     fileName,
     fileUrl,
+    fileSizeBytes,
     status: "PENDING",
   });
+
+  if (fileSizeBytes && fileSizeBytes > 0) {
+    await recordStorageUsage({
+      organizationId,
+      botId,
+      bytes: fileSizeBytes,
+    });
+  }
 
   return {
     uploadUrl,

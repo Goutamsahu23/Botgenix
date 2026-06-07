@@ -5,11 +5,14 @@ import {
     updateBotRepo,
     deleteBotRepo,
   } from "./bots.repository";
+  import { assertCanCreateBot } from "@/services/limits/limit.service";
   
   export const createBot = async (
     organizationId: string,
     data: any
   ) => {
+    await assertCanCreateBot(organizationId);
+
     return createBotRepo(
       organizationId,
       data

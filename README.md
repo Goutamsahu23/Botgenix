@@ -335,11 +335,34 @@ Base URL: `http://localhost:8000`
 
 | Method | Route | Auth |
 |--------|-------|------|
-| POST | `/message` | `x-api-key` header only |
+| POST | `/session` | `x-api-key` |
+| POST | `/message` | `x-api-key` |
+| POST | `/message/stream` | `x-api-key` (SSE) |
+| GET | `/history/:conversationId` | `x-api-key` |
+| POST | `/feedback` | `x-api-key` |
+
+### Analytics — `/api/v1/analytics` (OWNER/ADMIN)
+
+| Method | Route | Query params |
+|--------|-------|--------------|
+| GET | `/overview` | `?days=30&botId=` |
+| GET | `/top-queries` | `?days=30&limit=10&botId=` |
+| GET | `/failed-queries` | `?days=30&limit=20&botId=` |
+| GET | `/usage` | `?days=30&botId=` |
+
+Requires cookie + `x-org-id`.
+
+### Billing — `/api/v1/billing`
+
+| Method | Route | Auth |
+|--------|-------|------|
+| GET | `/plans` | Public |
+| GET | `/subscription` | Cookie + `x-org-id` |
+| POST | `/checkout` | Cookie + `x-org-id` (OWNER/ADMIN) |
+| POST | `/portal` | Cookie + `x-org-id` (OWNER/ADMIN) |
+| POST | `/webhook` | Stripe signature (raw body) |
 
 ---
-
-## Authentication
 
 ### Dashboard routes (admin panel)
 
@@ -398,34 +421,208 @@ Ensure the worker is running before confirming upload.
 ## Chat flow
 
 ```
-Question (+ optional conversationId)
-  → load conversation history (if continuing)
-  → build search query from recent user messages + question
-  → search Meilisearch (filtered by botId)
-  → Groq LLM with system prompt + history + context
-  → save USER + ASSISTANT messages
-  → return answer + conversationId
+1. POST /api/v1/chat/session
+   → returns conversationId
+
+2. POST /api/v1/chat/message  (or /message/stream for SSE)
+   → search Meilisearch + Groq + save messages
+   → returns answer, messageId, tokens, retrievedChunks
+
+3. GET /api/v1/chat/history/:conversationId
+   → full conversation with messages, feedback, retrieved chunks
+
+4. POST /api/v1/chat/feedback
+   → thumbs up/down on an assistant message
 ```
 
-### First message
+### Create session
+
+```json
+POST /api/v1/chat/session
+{
+  "visitorId": "optional-visitor-id"
+}
+```
+
+### Send message
 
 ```json
 POST /api/v1/chat/message
 {
-  "question": "What is the hostel fee?"
+  "question": "What is the hostel fee?",
+  "conversationId": "<from session>"
 }
 ```
 
-### Follow-up (same conversation)
+**Response includes:**
+
+- `answer` — assistant reply
+- `messageId` — use for feedback
+- `inputTokens` / `outputTokens` — for billing analytics
+- `retrievedChunks` — Meilisearch chunks used for this answer
+
+### Follow-up
 
 ```json
 {
   "question": "What about security deposit?",
-  "conversationId": "<id from previous response>"
+  "conversationId": "<same session id>"
 }
 ```
 
-The client should persist `conversationId` for contextual follow-ups without repeating context (e.g. "hostel").
+### Streaming (SSE)
+
+```http
+POST /api/v1/chat/message/stream
+```
+
+Events (newline-delimited `data:` JSON):
+
+- `{ "type": "start", "conversationId": "..." }`
+- `{ "type": "token", "content": "..." }` (repeated)
+- `{ "type": "done", "answer", "messageId", "inputTokens", "outputTokens", "retrievedChunks" }`
+
+### Get history
+
+```http
+GET /api/v1/chat/history/:conversationId
+```
+
+### Feedback
+
+```json
+POST /api/v1/chat/feedback
+{
+  "messageId": "<assistant message id>",
+  "rating": "THUMBS_UP",
+  "comment": "Optional note"
+}
+```
+
+Ratings: `THUMBS_UP` | `THUMBS_DOWN`
+
+---
+
+## Billing
+
+### Default plans (seeded)
+
+| Plan | Bots | Documents | Messages/mo | Storage |
+|------|------|-----------|-------------|---------|
+| Free | 1 | 5 | 100 | 50 MB |
+| Pro | 5 | 50 | 5,000 | 5 GB |
+| Business | 20 | 200 | 50,000 | 50 GB |
+
+New organizations auto-get the **Free** plan.
+
+### Stripe setup
+
+```env
+STRIPE_SECRET_KEY=sk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+STRIPE_PRICE_PRO=price_...
+STRIPE_PRICE_BUSINESS=price_...
+APP_URL=http://localhost:8000
+```
+
+Link Stripe prices:
+
+```bash
+pnpm exec prisma db seed
+```
+
+Webhook (Stripe CLI local):
+
+```bash
+stripe listen --forward-to localhost:8000/api/v1/billing/webhook
+```
+
+### Checkout
+
+```json
+POST /api/v1/billing/checkout
+{ "planId": "plan_pro" }
+```
+
+Returns `{ url }` — redirect user to Stripe Checkout.
+
+### Customer portal
+
+```json
+POST /api/v1/billing/portal
+```
+
+Returns `{ url }` for managing subscription.
+
+### Current usage + limits
+
+```http
+GET /api/v1/billing/subscription
+```
+
+Returns plan limits, current usage, and remaining quota.
+
+### Limit enforcement (402)
+
+| Action | Limit |
+|--------|-------|
+| Create bot | `maxBots` |
+| Upload document | `maxDocuments` + `maxStorageBytes` |
+| Chat message | `maxMessages` (per billing period) |
+
+---
+
+## Analytics
+
+Dashboard analytics for org owners/admins. All endpoints support optional `botId` filter and `days` range (default 30, max 365).
+
+### Overview
+
+```http
+GET /api/v1/analytics/overview?days=30&botId=<optional>
+```
+
+Returns: conversations, messages, tokens, documents, storage bytes, failed queries, feedback counts.
+
+### Top queries
+
+```http
+GET /api/v1/analytics/top-queries?days=30&limit=10
+```
+
+Most frequently asked user questions.
+
+### Failed queries
+
+```http
+GET /api/v1/analytics/failed-queries?days=30&limit=20
+```
+
+Questions where no knowledge-base context was found (`contextFound: false`).
+
+### Usage charts
+
+```http
+GET /api/v1/analytics/usage?days=30
+```
+
+Returns daily time series for:
+
+- `messages` — message count per day
+- `tokens` — input/output/total tokens per day
+- `storage` — bytes added + cumulative storage per day
+- `failedQueries` — failed query count per day
+
+### Usage tracking (automatic)
+
+Tracked on each chat message and document upload:
+
+| Metric | Source |
+|--------|--------|
+| Messages | `UsageDaily.messageCount` |
+| Tokens | `Message.inputTokens` / `outputTokens` + daily rollup |
+| Storage | `Document.fileSizeBytes` (send in generate-upload-url body) |
+| Failed queries | When Meilisearch returns no chunks |
 
 ---
 
@@ -444,7 +641,7 @@ Recommended order:
 4. API Keys → Create API Key (save `rawApiKey`)
 5. Documents → Generate Upload URL → PUT PDF to S3 → Confirm Upload
 6. Wait for worker to index (status `INDEXED`)
-7. Chat → Send Message → Send Follow-up Message
+7. Chat → Create Session → Send Message → Get History → Submit Feedback
 
 Collection variables auto-save: `orgId`, `botId`, `rawApiKey`, `documentId`, `conversationId`.
 

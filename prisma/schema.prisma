@@ -28,12 +28,15 @@ model Organization {
   slug        String      @unique
   createdAt   DateTime    @default(now())
 
+  stripeCustomerId String? @unique
+
   members     OrgMember[]
   bots        Bot[]
   apiKeys        ApiKey[]
   documents      Document[]
   conversations  Conversation[]
   subscriptions  Subscription[]
+  usageDaily     UsageDaily[]
 }
 
 model OrgMember {
@@ -69,6 +72,7 @@ model Bot {
   description      String?
   themeColor       String?
   allowedDomains   String[]
+  usageDaily       UsageDaily[]
 }
 
 enum OrgRole {
@@ -103,6 +107,8 @@ model Document {
   fileName        String
   fileUrl         String
 
+  fileSizeBytes   Int?
+
   status          DocumentStatus @default(PENDING)
 
   createdAt       DateTime      @default(now())
@@ -136,21 +142,53 @@ model Message {
 
   content           String
 
+  retrievedChunks   Json?
+
+  inputTokens       Int?
+  outputTokens      Int?
+  contextFound      Boolean?
+
   createdAt         DateTime        @default(now())
 
   conversation      Conversation    @relation(fields: [conversationId], references: [id])
+  feedback          MessageFeedback?
+}
+
+model MessageFeedback {
+  id              String          @id @default(cuid())
+
+  messageId       String          @unique
+
+  rating          FeedbackRating
+
+  comment         String?
+
+  createdAt       DateTime        @default(now())
+
+  message         Message         @relation(fields: [messageId], references: [id], onDelete: Cascade)
 }
 
 model Plan {
   id                String          @id @default(cuid())
 
   name              String          @unique
+  slug              String          @unique
+  description       String?
 
   maxBots           Int
   maxDocuments      Int
   maxMessages       Int
+  maxStorageBytes   BigInt
 
   price             Float
+  currency          String          @default("usd")
+  interval          String          @default("month")
+
+  stripeProductId   String?         @unique
+  stripePriceId     String?         @unique
+
+  isActive          Boolean         @default(true)
+  sortOrder         Int             @default(0)
 
   createdAt         DateTime        @default(now())
 
@@ -158,19 +196,25 @@ model Plan {
 }
 
 model Subscription {
-  id                String              @id @default(cuid())
+  id                    String              @id @default(cuid())
 
-  organizationId    String
-  planId            String
+  organizationId        String              @unique
+  planId                String
 
-  status            SubscriptionStatus  @default(ACTIVE)
+  status                SubscriptionStatus  @default(ACTIVE)
 
-  currentPeriodEnd  DateTime
+  stripeSubscriptionId  String?             @unique
+  stripePriceId         String?
 
-  createdAt         DateTime            @default(now())
+  currentPeriodStart    DateTime
+  currentPeriodEnd      DateTime
+  cancelAtPeriodEnd     Boolean             @default(false)
 
-  organization      Organization        @relation(fields: [organizationId], references: [id])
-  plan              Plan                @relation(fields: [planId], references: [id])
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+
+  organization          Organization        @relation(fields: [organizationId], references: [id])
+  plan                  Plan                @relation(fields: [planId], references: [id])
 }
 
 enum DocumentStatus {
@@ -186,8 +230,37 @@ enum MessageRole {
   SYSTEM
 }
 
+enum FeedbackRating {
+  THUMBS_UP
+  THUMBS_DOWN
+}
+
 enum SubscriptionStatus {
   ACTIVE
   CANCELED
   PAST_DUE
+}
+
+model UsageDaily {
+  id              String        @id @default(cuid())
+
+  organizationId  String
+  botId           String
+
+  date            DateTime      @db.Date
+
+  messageCount    Int           @default(0)
+  inputTokens     Int           @default(0)
+  outputTokens    Int           @default(0)
+  storageBytes    Int           @default(0)
+  failedQueries   Int           @default(0)
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  organization    Organization  @relation(fields: [organizationId], references: [id])
+  bot             Bot           @relation(fields: [botId], references: [id])
+
+  @@unique([organizationId, botId, date])
+  @@index([organizationId, date])
 }

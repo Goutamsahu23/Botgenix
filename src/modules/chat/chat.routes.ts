@@ -1,17 +1,23 @@
 import { Router } from "express";
 
-import { authenticateApiKey }
-  from "@/middleware/authenticateApiKey";
+import { authenticateApiKey } from "@/middleware/authenticateApiKey";
 
-import { askQuestionController }
-  from "./chat.controller";
+import {
+  askQuestionController,
+  createSessionController,
+  getHistoryController,
+  streamMessageController,
+  submitFeedbackController,
+} from "./chat.controller";
 
 const router = Router();
 
-router.post(
-  "/message",
-  authenticateApiKey,
-  askQuestionController
-);
+router.use(authenticateApiKey);
+
+router.post("/session", createSessionController);
+router.post("/message", askQuestionController);
+router.post("/message/stream", streamMessageController);
+router.get("/history/:conversationId", getHistoryController);
+router.post("/feedback", submitFeedbackController);
 
 export default router;
