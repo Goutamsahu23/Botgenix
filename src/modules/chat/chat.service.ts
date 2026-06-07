@@ -25,23 +25,7 @@ import {
 import { NO_CONTEXT_ANSWER } from "./chat.constants";
 import { RetrievedChunk } from "./chat.types";
 
-export class ConversationNotFoundError extends Error {
-  statusCode = 404;
-
-  constructor() {
-    super("Conversation not found");
-    this.name = "ConversationNotFoundError";
-  }
-}
-
-export class MessageNotFoundError extends Error {
-  statusCode = 404;
-
-  constructor() {
-    super("Message not found");
-    this.name = "MessageNotFoundError";
-  }
-}
+import { NotFoundError } from "@/errors";
 
 const searchWithFallback = async (
   organizationId: string,
@@ -89,7 +73,7 @@ const loadConversationHistory = async (
   );
 
   if (!conversation) {
-    throw new ConversationNotFoundError();
+    throw new NotFoundError("conversation");
   }
 
   const history = await getConversationMessagesRepo(conversationId);
@@ -198,7 +182,7 @@ export const getConversationHistory = async (
   );
 
   if (!conversation) {
-    throw new ConversationNotFoundError();
+    throw new NotFoundError("conversation");
   }
 
   return conversation;
@@ -218,7 +202,7 @@ export const submitMessageFeedback = async (
   );
 
   if (!message) {
-    throw new MessageNotFoundError();
+    throw new NotFoundError("message");
   }
 
   const feedback = await upsertMessageFeedbackRepo({

@@ -1,9 +1,8 @@
 import { Request, Response } from "express";
 
-import { respondServiceError } from "@/utils/serviceError";
+import { sendErrorResponse } from "@/errors";
 
 import {
-  BillingError,
   createCheckoutSession,
   createPortalSession,
   getSubscriptionSummary,
@@ -21,7 +20,7 @@ export const listPlansController = async (
 
     return res.json({ success: true, data: plans });
   } catch (error) {
-    return respondServiceError(res, error);
+    return sendErrorResponse(res, error);
   }
 };
 
@@ -34,7 +33,7 @@ export const getSubscriptionController = async (
 
     return res.json({ success: true, data });
   } catch (error) {
-    return respondServiceError(res, error);
+    return sendErrorResponse(res, error);
   }
 };
 
@@ -53,14 +52,7 @@ export const createCheckoutController = async (
 
     return res.json({ success: true, data });
   } catch (error) {
-    if (error instanceof BillingError) {
-      return res.status(error.statusCode).json({
-        success: false,
-        message: error.message,
-      });
-    }
-
-    return respondServiceError(res, error);
+    return sendErrorResponse(res, error);
   }
 };
 
@@ -73,14 +65,7 @@ export const createPortalController = async (
 
     return res.json({ success: true, data });
   } catch (error) {
-    if (error instanceof BillingError) {
-      return res.status(error.statusCode).json({
-        success: false,
-        message: error.message,
-      });
-    }
-
-    return respondServiceError(res, error);
+    return sendErrorResponse(res, error);
   }
 };
 
@@ -98,18 +83,6 @@ export const stripeWebhookController = async (
 
     return res.json(result);
   } catch (error) {
-    if (error instanceof BillingError) {
-      return res.status(error.statusCode).json({
-        success: false,
-        message: error.message,
-      });
-    }
-
-    console.error(error);
-
-    return res.status(400).json({
-      success: false,
-      message: "Webhook error",
-    });
+    return sendErrorResponse(res, error);
   }
 };

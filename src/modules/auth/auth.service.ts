@@ -1,5 +1,8 @@
 import bcrypt from "bcrypt";
+
 import { prisma } from "@/config/database";
+import { AuthError, ConflictError } from "@/errors";
+
 import { generateToken } from "./auth.utils";
 
 interface RegisterInput {
@@ -10,13 +13,13 @@ interface RegisterInput {
 
 export const registerUser = async (data: RegisterInput) => {
   const existingUser = await prisma.user.findUnique({
-    where: {
-      email: data.email,
-    },
+    where: { email: data.email },
   });
 
   if (existingUser) {
-    throw new Error("User already exists");
+    throw new ConflictError(
+      "An account with this email already exists. Try signing in instead."
+    );
   }
 
   const hashedPassword = await bcrypt.hash(data.password, 10);
@@ -26,45 +29,30 @@ export const registerUser = async (data: RegisterInput) => {
       name: data.name,
       email: data.email,
       password: hashedPassword,
-
     },
   });
 
   const token = generateToken(user);
 
-  return {
-    user,
-    token,
-  };
+  return { user, token };
 };
 
-export const loginUser = async (
-  email: string,
-  password: string
-) => {
+export const loginUser = async (email: string, password: string) => {
   const user = await prisma.user.findUnique({
-    where: {
-      email,
-    },
+    where: { email },
   });
 
   if (!user) {
-    throw new Error("Invalid credentials");
+    throw new AuthError("INVALID_CREDENTIALS");
   }
 
-  const isPasswordValid = await bcrypt.compare(
-    password,
-    user.password
-  );
+  const isPasswordValid = await bcrypt.compare(password, user.password);
 
   if (!isPasswordValid) {
-    throw new Error("Invalid credentials");
+    throw new AuthError("INVALID_CREDENTIALS");
   }
 
   const token = generateToken(user);
 
-  return {
-    user,
-    token,
-  };
+  return { user, token };
 };

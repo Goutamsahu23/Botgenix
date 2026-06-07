@@ -5,6 +5,7 @@ import { documentQueue } from "@/jobs/document-processing/documentProcessing.que
 
 import { recordStorageUsage } from "@/services/usage/usage.service";
 import { assertCanUploadDocument } from "@/services/limits/limit.service";
+import { ConflictError, NotFoundError, ValidationError } from "@/errors";
 
 import {
   createDocumentRepo,
@@ -62,17 +63,19 @@ export const confirmDocumentUpload = async (
   );
 
   if (!document) {
-    throw new Error("Document not found");
+    throw new NotFoundError("document");
   }
 
   if (document.status !== "PENDING" && document.status !== "FAILED") {
-    throw new Error("Document is already being processed");
+    throw new ConflictError(
+      "This document is already being processed or has been indexed."
+    );
   }
 
   const fileKey = document.fileUrl.split(".amazonaws.com/")[1];
 
   if (!fileKey) {
-    throw new Error("Invalid document file URL");
+    throw new ValidationError("The document file URL is invalid.");
   }
 
   const job = await documentQueue.add("process-document", {

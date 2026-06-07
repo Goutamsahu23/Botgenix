@@ -1,5 +1,7 @@
 import { Request, Response } from "express";
 
+import { sendErrorResponse } from "@/errors";
+
 import {
   getAnalyticsOverview,
   getFailedQueries,
@@ -24,19 +26,8 @@ export const getOverviewController = async (
     const data = await getAnalyticsOverview(req.ctx!.org.id, query);
 
     return res.json({ success: true, data });
-  } catch (error: any) {
-    if (error.name === "ZodError") {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid query parameters",
-        errors: error.issues,
-      });
-    }
-
-    return res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-    });
+  } catch (error) {
+    return sendErrorResponse(res, error);
   }
 };
 
@@ -49,19 +40,8 @@ export const getTopQueriesController = async (
     const data = await getTopQueries(req.ctx!.org.id, query);
 
     return res.json({ success: true, data });
-  } catch (error: any) {
-    if (error.name === "ZodError") {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid query parameters",
-        errors: error.issues,
-      });
-    }
-
-    return res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-    });
+  } catch (error) {
+    return sendErrorResponse(res, error);
   }
 };
 
@@ -74,19 +54,8 @@ export const getFailedQueriesController = async (
     const data = await getFailedQueries(req.ctx!.org.id, query);
 
     return res.json({ success: true, data });
-  } catch (error: any) {
-    if (error.name === "ZodError") {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid query parameters",
-        errors: error.issues,
-      });
-    }
-
-    return res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-    });
+  } catch (error) {
+    return sendErrorResponse(res, error);
   }
 };
 
@@ -99,18 +68,7 @@ export const getUsageChartsController = async (
     const data = await getUsageCharts(req.ctx!.org.id, query);
 
     return res.json({ success: true, data });
-  } catch (error: any) {
-    if (error.name === "ZodError") {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid query parameters",
-        errors: error.issues,
-      });
-    }
-
-    return res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-    });
+  } catch (error) {
+    return sendErrorResponse(res, error);
   }
 };

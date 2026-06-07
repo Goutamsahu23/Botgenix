@@ -2,7 +2,7 @@ import { MessageRole, SubscriptionStatus } from "@/generated/prisma/client";
 import { prisma } from "@/config/database";
 import { assignFreePlanToOrganizationRepo } from "@/modules/billing/billing.repository";
 
-import { PlanLimitError } from "@/utils/serviceError";
+import { PlanLimitError } from "@/errors";
 
 const ACTIVE_STATUSES: SubscriptionStatus[] = ["ACTIVE", "PAST_DUE"];
 

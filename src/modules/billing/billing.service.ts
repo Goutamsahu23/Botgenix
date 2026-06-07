@@ -1,4 +1,5 @@
 import { getAppUrl, isStripeEnabled, stripe } from "@/config/stripe";
+import { BillingError } from "@/errors";
 import {
   getOrgLimitsAndUsage,
 } from "@/services/limits/limit.service";
@@ -13,16 +14,6 @@ import {
   updateOrganizationStripeCustomerRepo,
   upsertSubscriptionRepo,
 } from "./billing.repository";
-
-export class BillingError extends Error {
-  statusCode: number;
-
-  constructor(message: string, statusCode = 400) {
-    super(message);
-    this.name = "BillingError";
-    this.statusCode = statusCode;
-  }
-}
 
 type StripeSubscription = {
   id: string;
@@ -80,7 +71,11 @@ const mapStripeStatus = (
 
 const ensureStripe = () => {
   if (!isStripeEnabled() || !stripe) {
-    throw new BillingError("Stripe is not configured", 503);
+    throw new BillingError(
+      "Billing is not configured on this server. Contact support.",
+      503,
+      "BILLING_UNAVAILABLE"
+    );
   }
 
   return stripe;
@@ -124,7 +119,7 @@ const getOrCreateStripeCustomer = async (
   const org = await getOrganizationBillingRepo(organizationId);
 
   if (!org) {
-    throw new BillingError("Organization not found", 404);
+    throw new BillingError("Organization not found.", 404, "ORG_NOT_FOUND");
   }
 
   if (org.stripeCustomerId) {
@@ -153,17 +148,18 @@ export const createCheckoutSession = async (
   const plan = await findPlanByIdRepo(planId);
 
   if (!plan) {
-    throw new BillingError("Plan not found", 404);
+    throw new BillingError("The selected plan was not found.", 404, "PLAN_NOT_FOUND");
   }
 
   if (plan.price <= 0) {
-    throw new BillingError("Free plan does not require checkout");
+    throw new BillingError("The free plan does not require checkout.");
   }
 
   if (!plan.stripePriceId) {
     throw new BillingError(
-      "Plan is not linked to Stripe. Set stripePriceId first.",
-      503
+      "This plan is not linked to Stripe yet. Set stripePriceId first.",
+      503,
+      "PLAN_NOT_CONFIGURED"
     );
   }
 
@@ -201,8 +197,9 @@ export const createPortalSession = async (organizationId: string) => {
 
   if (!org?.stripeCustomerId) {
     throw new BillingError(
-      "No Stripe customer found. Complete checkout first.",
-      404
+      "No Stripe customer found. Complete checkout before opening the billing portal.",
+      404,
+      "CUSTOMER_NOT_FOUND"
     );
   }
 
@@ -226,7 +223,11 @@ const syncStripeSubscription = async (
     ))?.id;
 
   if (!orgId) {
-    throw new BillingError("Organization not found for subscription");
+    throw new BillingError(
+      "Could not match this subscription to an organization.",
+      400,
+      "SUBSCRIPTION_ORG_NOT_FOUND"
+    );
   }
 
   const priceId = stripeSubscription.items.data[0]?.price?.id;
@@ -237,7 +238,11 @@ const syncStripeSubscription = async (
       : null);
 
   if (!plan) {
-    throw new BillingError("Plan not found for Stripe subscription");
+    throw new BillingError(
+      "Could not match this subscription to a plan.",
+      400,
+      "SUBSCRIPTION_PLAN_NOT_FOUND"
+    );
   }
 
   return upsertSubscriptionRepo({
@@ -264,11 +269,19 @@ export const handleStripeWebhook = async (
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
   if (!webhookSecret) {
-    throw new BillingError("STRIPE_WEBHOOK_SECRET is not configured", 503);
+    throw new BillingError(
+      "Stripe webhook secret is not configured.",
+      503,
+      "WEBHOOK_NOT_CONFIGURED"
+    );
   }
 
   if (!signature) {
-    throw new BillingError("Missing Stripe signature", 400);
+    throw new BillingError(
+      "Missing Stripe signature header.",
+      400,
+      "WEBHOOK_SIGNATURE_MISSING"
+    );
   }
 
   const event = client.webhooks.constructEvent(

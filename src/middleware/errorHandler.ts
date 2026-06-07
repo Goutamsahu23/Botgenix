@@ -1,15 +1,18 @@
 import { Request, Response, NextFunction } from "express";
 
+import { normalizeError, toErrorResponse } from "@/errors";
+
 export const errorHandler = (
-  err: any,
+  err: unknown,
   req: Request,
   res: Response,
   next: NextFunction
 ) => {
-  console.error(err);
+  const appError = normalizeError(err);
 
-  return res.status(err.statusCode || 500).json({
-    success: false,
-    message: err.message || "Internal Server Error",
-  });
+  if (!appError.isOperational) {
+    console.error(appError);
+  }
+
+  return res.status(appError.statusCode).json(toErrorResponse(appError));
 };

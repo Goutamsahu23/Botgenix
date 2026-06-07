@@ -1,12 +1,12 @@
 import { Request, Response } from "express";
 
+import { sendErrorResponse } from "@/errors";
+
 import {
   askQuestion,
   askQuestionStream,
-  ConversationNotFoundError,
   createSession,
   getConversationHistory,
-  MessageNotFoundError,
   submitMessageFeedback,
 } from "./chat.service";
 import {
@@ -14,42 +14,6 @@ import {
   createSessionSchema,
   messageFeedbackSchema,
 } from "./chat.schema";
-import { PlanLimitError, respondServiceError } from "@/utils/serviceError";
-
-const handleChatError = (error: unknown, res: Response) => {
-  if (error instanceof PlanLimitError) {
-    return respondServiceError(res, error);
-  }
-
-  if (error instanceof Error && error.name === "ZodError") {
-    return res.status(400).json({
-      success: false,
-      message: "Invalid request body",
-      errors: (error as any).issues,
-    });
-  }
-
-  if (error instanceof ConversationNotFoundError) {
-    return res.status(404).json({
-      success: false,
-      message: error.message,
-    });
-  }
-
-  if (error instanceof MessageNotFoundError) {
-    return res.status(404).json({
-      success: false,
-      message: error.message,
-    });
-  }
-
-  console.error(error);
-
-  return res.status(500).json({
-    success: false,
-    message: "Something went wrong",
-  });
-};
 
 export const createSessionController = async (
   req: Request,
@@ -69,7 +33,7 @@ export const createSessionController = async (
       data: conversation,
     });
   } catch (error) {
-    return handleChatError(error, res);
+    return sendErrorResponse(res, error);
   }
 };
 
@@ -92,7 +56,7 @@ export const askQuestionController = async (
       data: result,
     });
   } catch (error) {
-    return respondServiceError(res, error);
+    return sendErrorResponse(res, error);
   }
 };
 
@@ -126,13 +90,13 @@ export const streamMessageController = async (
     res.end();
   } catch (error) {
     if (!res.headersSent) {
-      return handleChatError(error, res);
+      return sendErrorResponse(res, error);
     }
 
     res.write(
       `data: ${JSON.stringify({
         type: "error",
-        message: "Something went wrong",
+        message: "Something went wrong while streaming the response.",
       })}\n\n`
     );
     res.end();
@@ -155,7 +119,7 @@ export const getHistoryController = async (
       data: conversation,
     });
   } catch (error) {
-    return handleChatError(error, res);
+    return sendErrorResponse(res, error);
   }
 };
 
@@ -180,6 +144,6 @@ export const submitFeedbackController = async (
       data: result,
     });
   } catch (error) {
-    return handleChatError(error, res);
+    return sendErrorResponse(res, error);
   }
 };

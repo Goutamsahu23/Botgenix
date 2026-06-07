@@ -7,7 +7,7 @@ import {
   updateBot,
   deleteBot,
 } from "./bots.service";
-import { respondServiceError } from "@/utils/serviceError";
+import { sendErrorResponse } from "@/errors";
 
 export const createBotController = async (
   req: Request,
@@ -24,7 +24,7 @@ export const createBotController = async (
       data: bot,
     });
   } catch (error) {
-    return respondServiceError(res, error);
+    return sendErrorResponse(res, error);
   }
 };
 
