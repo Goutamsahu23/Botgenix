@@ -17,6 +17,7 @@
     { "key": "chatQuestion", "value": "What is the hostel fee?" },
     { "key": "followUpQuestion", "value": "What about security deposit?" },
     { "key": "conversationId", "value": "" },
+    { "key": "messageId", "value": "" },
     { "key": "userEmail", "value": "test@example.com" },
     { "key": "userPassword", "value": "password123" },
     { "key": "orgName", "value": "Acme Corp" },
@@ -632,8 +633,38 @@
     },
     {
       "name": "Chat",
-      "description": "Public widget API. Uses x-api-key only — no auth cookie or x-org-id.",
+      "description": "Public widget API. Flow: Create Session → Send Message → Get History → Feedback. Uses x-api-key only.",
       "item": [
+        {
+          "name": "Create Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-api-key", "value": "{{rawApiKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"visitorId\": \"visitor-demo-001\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/chat/session"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.id) {",
+                  "    pm.collectionVariables.set('conversationId', json.data.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
         {
           "name": "Send Message",
           "request": {
@@ -644,7 +675,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"question\": \"{{chatQuestion}}\"\n}"
+              "raw": "{\n  \"question\": \"{{chatQuestion}}\",\n  \"conversationId\": \"{{conversationId}}\"\n}"
             },
             "url": "{{baseUrl}}/api/v1/chat/message"
           },
@@ -659,8 +690,8 @@
                   "    pm.expect(json.success).to.eql(true);",
                   "    pm.expect(json.data.answer).to.be.a('string');",
                   "});",
-                  "if (json.data && json.data.conversationId) {",
-                  "    pm.collectionVariables.set('conversationId', json.data.conversationId);",
+                  "if (json.data && json.data.messageId) {",
+                  "    pm.collectionVariables.set('messageId', json.data.messageId);",
                   "}"
                 ],
                 "type": "text/javascript"
@@ -690,9 +721,74 @@
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
-                  "pm.test('Same conversation', () => {",
-                  "    pm.expect(json.data.conversationId).to.eql(pm.collectionVariables.get('conversationId'));",
-                  "});"
+                  "if (json.data && json.data.messageId) {",
+                  "    pm.collectionVariables.set('messageId', json.data.messageId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stream Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-api-key", "value": "{{rawApiKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"{{chatQuestion}}\",\n  \"conversationId\": \"{{conversationId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/chat/message/stream",
+            "description": "SSE stream. Response lines: data: {\"type\":\"token\",\"content\":\"...\"} then data: {\"type\":\"done\",...}"
+          }
+        },
+        {
+          "name": "Get History",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "{{rawApiKey}}" }
+            ],
+            "url": "{{baseUrl}}/api/v1/chat/history/{{conversationId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Has messages', () => pm.expect(json.data.messages).to.be.an('array'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit Feedback",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-api-key", "value": "{{rawApiKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"messageId\": \"{{messageId}}\",\n  \"rating\": \"THUMBS_UP\",\n  \"comment\": \"Helpful answer\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/chat/feedback"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
                 ],
                 "type": "text/javascript"
               }
@@ -708,7 +804,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"question\": \"Hello\"\n}"
+              "raw": "{\n  \"question\": \"Hello\",\n  \"conversationId\": \"{{conversationId}}\"\n}"
             },
             "url": "{{baseUrl}}/api/v1/chat/message"
           },
@@ -723,6 +819,129 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "Analytics",
+      "description": "Dashboard analytics. Requires auth cookie + x-org-id (OWNER/ADMIN).",
+      "item": [
+        {
+          "name": "Overview",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-org-id", "value": "{{orgId}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/analytics/overview?days=30&botId={{botId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "analytics", "overview"],
+              "query": [
+                { "key": "days", "value": "30" },
+                { "key": "botId", "value": "{{botId}}" }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Top Queries",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-org-id", "value": "{{orgId}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/analytics/top-queries?days=30&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "analytics", "top-queries"],
+              "query": [
+                { "key": "days", "value": "30" },
+                { "key": "limit", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Failed Queries",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-org-id", "value": "{{orgId}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/analytics/failed-queries?days=30&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "analytics", "failed-queries"],
+              "query": [
+                { "key": "days", "value": "30" },
+                { "key": "limit", "value": "20" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Usage Charts",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-org-id", "value": "{{orgId}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/analytics/usage?days=30&botId={{botId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "analytics", "usage"],
+              "query": [
+                { "key": "days", "value": "30" },
+                { "key": "botId", "value": "{{botId}}" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Billing",
+      "description": "Plans and Stripe billing. Checkout/portal require OWNER/ADMIN.",
+      "item": [
+        {
+          "name": "List Plans",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/billing/plans"
+          }
+        },
+        {
+          "name": "Get Subscription & Usage",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-org-id", "value": "{{orgId}}" }],
+            "url": "{{baseUrl}}/api/v1/billing/subscription"
+          }
+        },
+        {
+          "name": "Create Checkout Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"planId\": \"plan_pro\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/billing/checkout"
+          }
+        },
+        {
+          "name": "Create Portal Session",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "x-org-id", "value": "{{orgId}}" }],
+            "url": "{{baseUrl}}/api/v1/billing/portal"
+          }
         }
       ]
     },
