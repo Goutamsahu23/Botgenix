@@ -1,17 +1,13 @@
 import { meilisearch } from "@/config/meilisearch";
 
-export type DocumentChunkRecord = {
-  id: string;
-  documentId: string;
-  organizationId: string;
-  botId: string;
-  fileName: string;
-  content: string;
-  chunkIndex: number;
-};
+import { ORG_INDEX_PREFIX } from "./search.constants";
+import type { DocumentChunkRecord } from "./search.types";
+import { waitForTask } from "./org-index.utils";
+
+export type { DocumentChunkRecord } from "./search.types";
 
 export const getOrgIndexName = (organizationId: string) =>
-  `org_${organizationId}`;
+  `${ORG_INDEX_PREFIX}${organizationId}`;
 
 export const ensureOrgIndex = async (organizationId: string) => {
   const indexName = getOrgIndexName(organizationId);
@@ -47,18 +43,6 @@ export const ensureOrgIndex = async (organizationId: string) => {
   return index;
 };
 
-const waitForTask = async (taskUid: number) => {
-  const result = await meilisearch.tasks.waitForTask(taskUid);
-
-  if (result.status === "failed") {
-    throw new Error(
-      result.error?.message ?? "Meilisearch indexing failed"
-    );
-  }
-
-  return result;
-};
-
 export const deleteDocumentChunks = async (
   organizationId: string,
   documentId: string
@@ -70,7 +54,6 @@ export const deleteDocumentChunks = async (
   });
   await waitForTask(filterTask.taskUid);
 
-  // Remove pre-chunk records that used document id as the Meilisearch primary key
   try {
     const legacyTask = await index.deleteDocument(documentId);
     await waitForTask(legacyTask.taskUid);

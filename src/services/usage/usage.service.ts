@@ -1,19 +1,7 @@
 import { prisma } from "@/config/database";
 import { startOfUtcDay } from "@/utils/dateRange";
 
-type MessageUsageInput = {
-  organizationId: string;
-  botId: string;
-  inputTokens?: number | null;
-  outputTokens?: number | null;
-  failed?: boolean;
-};
-
-type StorageUsageInput = {
-  organizationId: string;
-  botId: string;
-  bytes: number;
-};
+import type { MessageUsageInput, StorageUsageInput } from "./usage.types";
 
 const upsertUsageDaily = async (
   organizationId: string,

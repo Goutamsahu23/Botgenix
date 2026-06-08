@@ -8,6 +8,7 @@ export {
   PlanLimitError,
   BillingError,
 } from "./domainErrors";
+export { RateLimitError } from "./RateLimitError";
 export {
   normalizeError,
   toErrorResponse,

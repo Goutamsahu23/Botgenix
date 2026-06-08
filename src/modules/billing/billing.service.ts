@@ -1,85 +1,26 @@
-import { getAppUrl, isStripeEnabled, stripe } from "@/config/stripe";
+import { getAppUrl } from "@/config/stripe";
 import { BillingError } from "@/errors";
-import {
-  getOrgLimitsAndUsage,
-} from "@/services/limits/limit.service";
+import { getOrgLimitsAndUsage } from "@/services/limits/limit.service";
 
+import {
+  BILLING_CANCEL_PATH,
+  BILLING_PORTAL_RETURN_PATH,
+  BILLING_SUCCESS_PATH,
+} from "./billing.constants";
 import {
   assignFreePlanToOrganizationRepo,
   findOrganizationByStripeCustomerIdRepo,
   findPlanByIdRepo,
-  findPlanByStripePriceIdRepo,
   getOrganizationBillingRepo,
   listActivePlansRepo,
-  updateOrganizationStripeCustomerRepo,
-  upsertSubscriptionRepo,
 } from "./billing.repository";
-
-type StripeSubscription = {
-  id: string;
-  status: string;
-  customer: string;
-  metadata: { organizationId?: string; planId?: string };
-  items: { data: Array<{ price?: { id?: string } }> };
-  current_period_start: number;
-  current_period_end: number;
-  cancel_at_period_end: boolean;
-};
-
-type StripeCheckoutSession = {
-  mode: string;
-  subscription: string | null;
-  metadata?: { organizationId?: string; planId?: string };
-};
-
-type StripeInvoice = {
-  customer: string;
-  subscription?: string | null;
-};
-
-const normalizeStripeSubscription = (raw: unknown): StripeSubscription => {
-  const sub = raw as Record<string, any>;
-
-  return {
-    id: sub.id,
-    status: sub.status,
-    customer:
-      typeof sub.customer === "string" ? sub.customer : sub.customer?.id,
-    metadata: sub.metadata ?? {},
-    items: sub.items ?? { data: [] },
-    current_period_start:
-      sub.current_period_start ?? sub.currentPeriodStart ?? 0,
-    current_period_end: sub.current_period_end ?? sub.currentPeriodEnd ?? 0,
-    cancel_at_period_end:
-      sub.cancel_at_period_end ?? sub.cancelAtPeriodEnd ?? false,
-  };
-};
-
-const mapStripeStatus = (
-  status: string
-): "ACTIVE" | "CANCELED" | "PAST_DUE" => {
-  if (status === "active" || status === "trialing") {
-    return "ACTIVE";
-  }
-
-  if (status === "past_due" || status === "unpaid") {
-    return "PAST_DUE";
-  }
-
-  return "CANCELED";
-};
-
-const ensureStripe = () => {
-  if (!isStripeEnabled() || !stripe) {
-    throw new BillingError(
-      "Billing is not configured on this server. Contact support.",
-      503,
-      "BILLING_UNAVAILABLE"
-    );
-  }
-
-  return stripe;
-};
+import type { StripeCheckoutSession, StripeInvoice } from "./billing.types";
+import {
+  ensureStripe,
+  getOrCreateStripeCustomer,
+  normalizeStripeSubscription,
+  syncStripeSubscription,
+} from "./billing.utils";
 
 export const listPlans = async () => {
   return listActivePlansRepo();
@@ -109,34 +50,6 @@ export const getSubscriptionSummary = async (organizationId: string) => {
 
 export const assignFreePlanToOrganization = async (organizationId: string) => {
   return assignFreePlanToOrganizationRepo(organizationId);
-};
-
-const getOrCreateStripeCustomer = async (
-  organizationId: string,
-  email?: string
-) => {
-  const client = ensureStripe();
-  const org = await getOrganizationBillingRepo(organizationId);
-
-  if (!org) {
-    throw new BillingError("Organization not found.", 404, "ORG_NOT_FOUND");
-  }
-
-  if (org.stripeCustomerId) {
-    return org.stripeCustomerId;
-  }
-
-  const customer = await client.customers.create({
-    email,
-    metadata: { organizationId },
-  });
-
-  await updateOrganizationStripeCustomerRepo(
-    organizationId,
-    customer.id
-  );
-
-  return customer.id;
 };
 
 export const createCheckoutSession = async (
@@ -174,8 +87,8 @@ export const createCheckoutSession = async (
     mode: "subscription",
     customer: customerId,
     line_items: [{ price: plan.stripePriceId, quantity: 1 }],
-    success_url: `${appUrl}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${appUrl}/billing/cancel`,
+    success_url: `${appUrl}${BILLING_SUCCESS_PATH}?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${appUrl}${BILLING_CANCEL_PATH}`,
     metadata: {
       organizationId,
       planId: plan.id,
@@ -205,60 +118,10 @@ export const createPortalSession = async (organizationId: string) => {
 
   const session = await client.billingPortal.sessions.create({
     customer: org.stripeCustomerId,
-    return_url: `${getAppUrl()}/billing`,
+    return_url: `${getAppUrl()}${BILLING_PORTAL_RETURN_PATH}`,
   });
 
   return { url: session.url };
-};
-
-const syncStripeSubscription = async (
-  stripeSubscription: StripeSubscription,
-  organizationId?: string
-) => {
-  const orgId =
-    organizationId ??
-    stripeSubscription.metadata.organizationId ??
-    (await findOrganizationByStripeCustomerIdRepo(
-      stripeSubscription.customer as string
-    ))?.id;
-
-  if (!orgId) {
-    throw new BillingError(
-      "Could not match this subscription to an organization.",
-      400,
-      "SUBSCRIPTION_ORG_NOT_FOUND"
-    );
-  }
-
-  const priceId = stripeSubscription.items.data[0]?.price?.id;
-  const plan =
-    (priceId ? await findPlanByStripePriceIdRepo(priceId) : null) ??
-    (stripeSubscription.metadata.planId
-      ? await findPlanByIdRepo(stripeSubscription.metadata.planId)
-      : null);
-
-  if (!plan) {
-    throw new BillingError(
-      "Could not match this subscription to a plan.",
-      400,
-      "SUBSCRIPTION_PLAN_NOT_FOUND"
-    );
-  }
-
-  return upsertSubscriptionRepo({
-    organizationId: orgId,
-    planId: plan.id,
-    status: mapStripeStatus(stripeSubscription.status),
-    stripeSubscriptionId: stripeSubscription.id,
-    stripePriceId: priceId ?? plan.stripePriceId,
-    currentPeriodStart: new Date(
-      stripeSubscription.current_period_start * 1000
-    ),
-    currentPeriodEnd: new Date(
-      stripeSubscription.current_period_end * 1000
-    ),
-    cancelAtPeriodEnd: stripeSubscription.cancel_at_period_end,
-  });
 };
 
 export const handleStripeWebhook = async (

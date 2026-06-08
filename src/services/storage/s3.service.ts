@@ -6,6 +6,8 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 import { s3 } from "@/config/s3";
 
+import { PRESIGNED_URL_TTL_SECONDS } from "./s3.constants";
+
 export const generateUploadUrl = async (
   key: string,
   contentType: string
@@ -17,7 +19,7 @@ export const generateUploadUrl = async (
   });
 
   return getSignedUrl(s3, command, {
-    expiresIn: 60 * 5,
+    expiresIn: PRESIGNED_URL_TTL_SECONDS,
   });
 };
 

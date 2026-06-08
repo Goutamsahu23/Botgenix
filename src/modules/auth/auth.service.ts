@@ -1,20 +1,14 @@
 import bcrypt from "bcrypt";
 
-import { prisma } from "@/config/database";
 import { AuthError, ConflictError } from "@/errors";
 
+import { BCRYPT_SALT_ROUNDS } from "./auth.constants";
+import { createUser, findUserByEmail } from "./auth.repository";
+import type { RegisterInput } from "./auth.types";
 import { generateToken } from "./auth.utils";
 
-interface RegisterInput {
-  name: string;
-  email: string;
-  password: string;
-}
-
 export const registerUser = async (data: RegisterInput) => {
-  const existingUser = await prisma.user.findUnique({
-    where: { email: data.email },
-  });
+  const existingUser = await findUserByEmail(data.email);
 
   if (existingUser) {
     throw new ConflictError(
@@ -22,14 +16,12 @@ export const registerUser = async (data: RegisterInput) => {
     );
   }
 
-  const hashedPassword = await bcrypt.hash(data.password, 10);
+  const hashedPassword = await bcrypt.hash(data.password, BCRYPT_SALT_ROUNDS);
 
-  const user = await prisma.user.create({
-    data: {
-      name: data.name,
-      email: data.email,
-      password: hashedPassword,
-    },
+  const user = await createUser({
+    name: data.name,
+    email: data.email,
+    password: hashedPassword,
   });
 
   const token = generateToken(user);
@@ -38,9 +30,7 @@ export const registerUser = async (data: RegisterInput) => {
 };
 
 export const loginUser = async (email: string, password: string) => {
-  const user = await prisma.user.findUnique({
-    where: { email },
-  });
+  const user = await findUserByEmail(email);
 
   if (!user) {
     throw new AuthError("INVALID_CREDENTIALS");

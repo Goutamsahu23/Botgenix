@@ -1,6 +1,10 @@
 import { Router } from "express";
 
 import { authenticateApiKey } from "@/middleware/authenticateApiKey";
+import {
+  chatGeneralRateLimit,
+  chatMessageRateLimit,
+} from "@/middleware/rateLimit";
 
 import {
   askQuestionController,
@@ -13,10 +17,11 @@ import {
 const router = Router();
 
 router.use(authenticateApiKey);
+router.use(chatGeneralRateLimit);
 
 router.post("/session", createSessionController);
-router.post("/message", askQuestionController);
-router.post("/message/stream", streamMessageController);
+router.post("/message", chatMessageRateLimit, askQuestionController);
+router.post("/message/stream", chatMessageRateLimit, streamMessageController);
 router.get("/history/:conversationId", getHistoryController);
 router.post("/feedback", submitFeedbackController);
 

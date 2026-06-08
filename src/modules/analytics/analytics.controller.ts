@@ -8,21 +8,14 @@ import {
   getTopQueries,
   getUsageCharts,
 } from "./analytics.service";
-import { analyticsQuerySchema } from "./analytics.schema";
-
-const parseQuery = (req: Request) =>
-  analyticsQuerySchema.parse({
-    botId: req.query.botId,
-    days: req.query.days,
-    limit: req.query.limit,
-  });
+import { parseAnalyticsQuery } from "./analytics.utils";
 
 export const getOverviewController = async (
   req: Request,
   res: Response
 ) => {
   try {
-    const query = parseQuery(req);
+    const query = parseAnalyticsQuery(req);
     const data = await getAnalyticsOverview(req.ctx!.org.id, query);
 
     return res.json({ success: true, data });
@@ -36,7 +29,7 @@ export const getTopQueriesController = async (
   res: Response
 ) => {
   try {
-    const query = parseQuery(req);
+    const query = parseAnalyticsQuery(req);
     const data = await getTopQueries(req.ctx!.org.id, query);
 
     return res.json({ success: true, data });
@@ -50,7 +43,7 @@ export const getFailedQueriesController = async (
   res: Response
 ) => {
   try {
-    const query = parseQuery(req);
+    const query = parseAnalyticsQuery(req);
     const data = await getFailedQueries(req.ctx!.org.id, query);
 
     return res.json({ success: true, data });
@@ -64,7 +57,7 @@ export const getUsageChartsController = async (
   res: Response
 ) => {
   try {
-    const query = parseQuery(req);
+    const query = parseAnalyticsQuery(req);
     const data = await getUsageCharts(req.ctx!.org.id, query);
 
     return res.json({ success: true, data });

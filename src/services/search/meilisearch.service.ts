@@ -1,14 +1,9 @@
-import { meilisearch } from "@/config/meilisearch";
 import { ensureOrgIndex } from "@/services/search/org-index.service";
 
-export type KnowledgeHit = {
-  id: string;
-  documentId: string;
-  botId: string;
-  content: string;
-  fileName?: string;
-  chunkIndex?: number;
-};
+import { SEARCH_RESULT_LIMIT } from "./search.constants";
+import type { KnowledgeHit } from "./search.types";
+
+export type { KnowledgeHit } from "./search.types";
 
 export const searchKnowledge = async (
   organizationId: string,
@@ -18,7 +13,7 @@ export const searchKnowledge = async (
   const index = await ensureOrgIndex(organizationId);
 
   const result = await index.search<KnowledgeHit>(query, {
-    limit: 5,
+    limit: SEARCH_RESULT_LIMIT,
     filter: `botId = "${botId}"`,
   });
 

@@ -15,5 +15,3 @@ export const messageFeedbackSchema = z.object({
   rating: z.enum(["THUMBS_UP", "THUMBS_DOWN"]),
   comment: z.string().trim().optional(),
 });
-
-export type AskQuestionInput = z.infer<typeof askQuestionSchema>;

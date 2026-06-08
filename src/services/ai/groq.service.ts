@@ -1,21 +1,15 @@
 import { groq } from "@/config/groq";
 
-type ChatMessage = {
-  role: "system" | "user" | "assistant";
-  content: string;
-};
+import { GROQ_MODEL } from "./ai.constants";
+import type { AICompletionResult, ChatMessage } from "./ai.types";
 
-export type AICompletionResult = {
-  content: string | null;
-  inputTokens: number | null;
-  outputTokens: number | null;
-};
+export type { AICompletionResult, ChatMessage } from "./ai.types";
 
 export const generateAIResponse = async (
   messages: ChatMessage[]
 ): Promise<AICompletionResult> => {
   const response = await groq.chat.completions.create({
-    model: "llama-3.3-70b-versatile",
+    model: GROQ_MODEL,
     messages,
   });
 
@@ -30,7 +24,7 @@ export async function* streamAIResponse(
   messages: ChatMessage[]
 ): AsyncGenerator<{ type: "token"; content: string }> {
   const stream = await groq.chat.completions.create({
-    model: "llama-3.3-70b-versatile",
+    model: GROQ_MODEL,
     messages,
     stream: true,
   });

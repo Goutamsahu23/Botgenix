@@ -1,38 +1,12 @@
 import { MessageRole, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/config/database";
-import { getDateRange, toDateKey } from "@/utils/dateRange";
+import { getDateRange } from "@/utils/dateRange";
 
-type AnalyticsFilter = {
-  organizationId: string;
-  botId?: string;
-  days: number;
-};
-
-const conversationFilter = ({
-  organizationId,
-  botId,
-  from,
-  to,
-}: AnalyticsFilter & { from: Date; to: Date }): Prisma.ConversationWhereInput => ({
-  organizationId,
-  ...(botId ? { botId } : {}),
-  createdAt: { gte: from, lte: to },
-});
-
-const messageConversationFilter = ({
-  organizationId,
-  botId,
-  from,
-  to,
-}: AnalyticsFilter & { from: Date; to: Date }): Prisma.MessageWhereInput => ({
-  conversation: conversationFilter({
-    organizationId,
-    botId,
-    days: 0,
-    from,
-    to,
-  }),
-});
+import type { AnalyticsFilter } from "./analytics.types";
+import {
+  conversationFilter,
+  messageConversationFilter,
+} from "./analytics.utils";
 
 export const getOverviewStatsRepo = async (filter: AnalyticsFilter) => {
   const { from, to } = getDateRange(filter.days);
@@ -258,47 +232,4 @@ export const getFailedQueriesRepo = async (
   }
 
   return results;
-};
-
-export const aggregateUsageDailyByDate = (
-  rows: {
-    date: Date;
-    messageCount: number;
-    inputTokens: number;
-    outputTokens: number;
-    storageBytes: number;
-    failedQueries: number;
-  }[]
-) => {
-  const map = new Map<
-    string,
-    {
-      messages: number;
-      inputTokens: number;
-      outputTokens: number;
-      storageBytes: number;
-      failedQueries: number;
-    }
-  >();
-
-  for (const row of rows) {
-    const key = toDateKey(row.date);
-    const existing = map.get(key) ?? {
-      messages: 0,
-      inputTokens: 0,
-      outputTokens: 0,
-      storageBytes: 0,
-      failedQueries: 0,
-    };
-
-    map.set(key, {
-      messages: existing.messages + row.messageCount,
-      inputTokens: existing.inputTokens + row.inputTokens,
-      outputTokens: existing.outputTokens + row.outputTokens,
-      storageBytes: existing.storageBytes + row.storageBytes,
-      failedQueries: existing.failedQueries + row.failedQueries,
-    });
-  }
-
-  return map;
 };

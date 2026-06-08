@@ -1,9 +1,5 @@
-type HistoryMessage = {
-  role: string;
-  content: string;
-};
-
-const MAX_USER_MESSAGES_FOR_SEARCH = 3;
+import { MAX_USER_MESSAGES_FOR_SEARCH } from "@/modules/chat/chat.constants";
+import type { HistoryMessage } from "@/modules/chat/chat.types";
 
 export const buildSearchQuery = (
   question: string,

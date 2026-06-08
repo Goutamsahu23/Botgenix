@@ -14,6 +14,7 @@ import {
   createSessionSchema,
   messageFeedbackSchema,
 } from "./chat.schema";
+import { STREAM_ERROR_MESSAGE } from "./chat.constants";
 
 export const createSessionController = async (
   req: Request,
@@ -96,7 +97,7 @@ export const streamMessageController = async (
     res.write(
       `data: ${JSON.stringify({
         type: "error",
-        message: "Something went wrong while streaming the response.",
+        message: STREAM_ERROR_MESSAGE,
       })}\n\n`
     );
     res.end();

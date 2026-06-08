@@ -2,11 +2,14 @@ import crypto from "crypto";
 
 import { generateUploadUrl } from "@/services/storage/s3.service";
 import { documentQueue } from "@/jobs/document-processing/documentProcessing.queue";
-
 import { recordStorageUsage } from "@/services/usage/usage.service";
 import { assertCanUploadDocument } from "@/services/limits/limit.service";
 import { ConflictError, NotFoundError, ValidationError } from "@/errors";
 
+import {
+  buildDocumentS3Key,
+  buildPublicS3Url,
+} from "./documents.constants";
 import {
   createDocumentRepo,
   findDocumentByIdRepo,
@@ -23,11 +26,13 @@ export const generateDocumentUpload = async (
 ) => {
   await assertCanUploadDocument(organizationId, fileSizeBytes ?? 0);
 
-  const fileKey = `orgs/${organizationId}/documents/${crypto.randomUUID()}-${fileName}`;
-
+  const fileId = crypto.randomUUID();
+  const fileKey = buildDocumentS3Key(organizationId, fileName, fileId);
   const uploadUrl = await generateUploadUrl(fileKey, contentType);
 
-  const fileUrl = `https://${process.env.AWS_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${fileKey}`;
+  const bucket = process.env.AWS_BUCKET_NAME!;
+  const region = process.env.AWS_REGION!;
+  const fileUrl = buildPublicS3Url(bucket, region, fileKey);
 
   const document = await createDocumentRepo({
     organizationId,

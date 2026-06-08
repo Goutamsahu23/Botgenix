@@ -1,30 +1,12 @@
-import { MessageRole, SubscriptionStatus } from "@/generated/prisma/client";
+import { MessageRole } from "@/generated/prisma/client";
 import { prisma } from "@/config/database";
 import { assignFreePlanToOrganizationRepo } from "@/modules/billing/billing.repository";
-
 import { PlanLimitError } from "@/errors";
 
-const ACTIVE_STATUSES: SubscriptionStatus[] = ["ACTIVE", "PAST_DUE"];
+import { ACTIVE_SUBSCRIPTION_STATUSES } from "./limits.constants";
+import type { OrgLimits, OrgUsage } from "./limits.types";
 
-export type OrgLimits = {
-  planId: string;
-  planName: string;
-  planSlug: string;
-  maxBots: number;
-  maxDocuments: number;
-  maxMessages: number;
-  maxStorageBytes: number;
-  currentPeriodStart: Date;
-  currentPeriodEnd: Date;
-  status: SubscriptionStatus;
-};
-
-export type OrgUsage = {
-  bots: number;
-  documents: number;
-  messages: number;
-  storageBytes: number;
-};
+export type { OrgLimits, OrgUsage } from "./limits.types";
 
 export const getOrgSubscriptionWithPlan = async (organizationId: string) => {
   return prisma.subscription.findUnique({
@@ -42,7 +24,7 @@ export const getOrgLimits = async (
     subscription = await assignFreePlanToOrganizationRepo(organizationId);
   }
 
-  if (!ACTIVE_STATUSES.includes(subscription.status)) {
+  if (!ACTIVE_SUBSCRIPTION_STATUSES.includes(subscription.status)) {
     throw new PlanLimitError(
       "subscription",
       "No active subscription found for this organization"
