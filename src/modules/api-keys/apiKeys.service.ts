@@ -1,5 +1,6 @@
 import { generateApiKey } from "@/utils/generateApiKey";
 import { hashKey } from "@/utils/hashKey";
+import { createModuleLogger } from "@/utils/logger";
 
 import { API_KEY_PREFIX_LENGTH } from "./apiKeys.constants";
 import {
@@ -7,6 +8,8 @@ import {
   getBotApiKeysRepo,
   deleteApiKeyRepo,
 } from "./apiKeys.repository";
+
+const log = createModuleLogger("api-keys");
 
 export const createApiKey = async (
   organizationId: string,
@@ -23,6 +26,17 @@ export const createApiKey = async (
     keyHash,
     keyPrefix: rawKey.slice(0, API_KEY_PREFIX_LENGTH),
   });
+
+  log.info(
+    {
+      organizationId,
+      botId,
+      apiKeyId: apiKey.id,
+      keyPrefix: apiKey.keyPrefix,
+      name,
+    },
+    "API key created"
+  );
 
   return {
     apiKey,
@@ -41,5 +55,9 @@ export const deleteApiKey = async (
   organizationId: string,
   id: string
 ) => {
-  return deleteApiKeyRepo(organizationId, id);
+  const result = await deleteApiKeyRepo(organizationId, id);
+
+  log.info({ organizationId, apiKeyId: id }, "API key deleted");
+
+  return result;
 };

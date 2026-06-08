@@ -6,6 +6,7 @@ import {
 } from "@/services/ai/groq.service";
 import { buildChatMessages } from "@/services/ai/promptBuilder";
 import { NotFoundError } from "@/errors";
+import { createModuleLogger } from "@/utils/logger";
 
 import {
   createConversationRepo,
@@ -19,16 +20,30 @@ import type { StreamChatEvent } from "./chat.types";
 
 export type { StreamChatEvent } from "./chat.types";
 
+const log = createModuleLogger("chat");
+
 export const createSession = async (
   organizationId: string,
   botId: string,
   visitorId?: string
 ) => {
-  return createConversationRepo({
+  const conversation = await createConversationRepo({
     organizationId,
     botId,
     visitorId,
   });
+
+  log.info(
+    {
+      organizationId,
+      botId,
+      conversationId: conversation.id,
+      visitorId,
+    },
+    "Chat session created"
+  );
+
+  return conversation;
 };
 
 export const getConversationHistory = async (
@@ -71,6 +86,17 @@ export const submitMessageFeedback = async (
     rating,
     comment,
   });
+
+  log.info(
+    {
+      organizationId,
+      botId,
+      messageId,
+      conversationId: message.conversationId,
+      rating,
+    },
+    "Message feedback submitted"
+  );
 
   return {
     messageId,
@@ -116,6 +142,20 @@ export const askQuestion = async (
     organizationId,
     botId,
     conversationId
+  );
+
+  log.info(
+    {
+      organizationId,
+      botId,
+      conversationId,
+      messageId: assistantMessage.id,
+      contextFound: retrievedChunks.length > 0,
+      chunkCount: retrievedChunks.length,
+      inputTokens,
+      outputTokens,
+    },
+    "Chat message answered"
   );
 
   return {
@@ -176,6 +216,21 @@ export async function* askQuestionStream(
       outputTokens
     );
 
+    log.info(
+      {
+        organizationId,
+        botId,
+        conversationId,
+        messageId: assistantMessage.id,
+        contextFound: retrievedChunks.length > 0,
+        chunkCount: retrievedChunks.length,
+        inputTokens,
+        outputTokens,
+        streaming: true,
+      },
+      "Chat stream completed"
+    );
+
     yield {
       type: "done",
       answer,
@@ -186,6 +241,17 @@ export async function* askQuestionStream(
       retrievedChunks,
     };
   } catch (error: any) {
+    log.error(
+      {
+        err: error,
+        organizationId,
+        botId,
+        conversationId,
+        streaming: true,
+      },
+      "Chat stream failed"
+    );
+
     yield {
       type: "error",
       message: error.message ?? "Something went wrong",

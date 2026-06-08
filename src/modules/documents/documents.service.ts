@@ -5,6 +5,7 @@ import { documentQueue } from "@/jobs/document-processing/documentProcessing.que
 import { recordStorageUsage } from "@/services/usage/usage.service";
 import { assertCanUploadDocument } from "@/services/limits/limit.service";
 import { ConflictError, NotFoundError, ValidationError } from "@/errors";
+import { createModuleLogger } from "@/utils/logger";
 
 import {
   buildDocumentS3Key,
@@ -16,6 +17,8 @@ import {
   getDocumentsRepo,
   updateDocumentStatusRepo,
 } from "./documents.repository";
+
+const log = createModuleLogger("documents");
 
 export const generateDocumentUpload = async (
   organizationId: string,
@@ -50,6 +53,17 @@ export const generateDocumentUpload = async (
       bytes: fileSizeBytes,
     });
   }
+
+  log.info(
+    {
+      organizationId,
+      botId,
+      documentId: document.id,
+      fileName,
+      fileSizeBytes,
+    },
+    "Document upload URL generated"
+  );
 
   return {
     uploadUrl,
@@ -91,6 +105,16 @@ export const confirmDocumentUpload = async (
   const queuedDocument = await updateDocumentStatusRepo(
     document.id,
     "PENDING"
+  );
+
+  log.info(
+    {
+      organizationId,
+      documentId: document.id,
+      botId: document.botId,
+      jobId: job.id,
+    },
+    "Document queued for processing"
   );
 
   return {

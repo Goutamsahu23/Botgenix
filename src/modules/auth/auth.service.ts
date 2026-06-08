@@ -1,11 +1,14 @@
 import bcrypt from "bcrypt";
 
 import { AuthError, ConflictError } from "@/errors";
+import { createModuleLogger } from "@/utils/logger";
 
 import { BCRYPT_SALT_ROUNDS } from "./auth.constants";
 import { createUser, findUserByEmail } from "./auth.repository";
 import type { RegisterInput } from "./auth.types";
 import { generateToken } from "./auth.utils";
+
+const log = createModuleLogger("auth");
 
 export const registerUser = async (data: RegisterInput) => {
   const existingUser = await findUserByEmail(data.email);
@@ -26,6 +29,8 @@ export const registerUser = async (data: RegisterInput) => {
 
   const token = generateToken(user);
 
+  log.info({ userId: user.id, email: user.email }, "User registered");
+
   return { user, token };
 };
 
@@ -43,6 +48,8 @@ export const loginUser = async (email: string, password: string) => {
   }
 
   const token = generateToken(user);
+
+  log.info({ userId: user.id, email: user.email }, "User logged in");
 
   return { user, token };
 };

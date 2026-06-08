@@ -1,7 +1,10 @@
 import { groq } from "@/config/groq";
+import { createModuleLogger } from "@/utils/logger";
 
 import { GROQ_MODEL } from "./ai.constants";
 import type { AICompletionResult, ChatMessage } from "./ai.types";
+
+const log = createModuleLogger("groq");
 
 export type { AICompletionResult, ChatMessage } from "./ai.types";
 
@@ -13,11 +16,22 @@ export const generateAIResponse = async (
     messages,
   });
 
-  return {
+  const result = {
     content: response.choices[0].message.content,
     inputTokens: response.usage?.prompt_tokens ?? null,
     outputTokens: response.usage?.completion_tokens ?? null,
   };
+
+  log.debug(
+    {
+      model: GROQ_MODEL,
+      inputTokens: result.inputTokens,
+      outputTokens: result.outputTokens,
+    },
+    "Groq completion generated"
+  );
+
+  return result;
 };
 
 export async function* streamAIResponse(

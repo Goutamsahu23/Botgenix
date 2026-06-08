@@ -6,17 +6,24 @@ import {
     deleteBotRepo,
   } from "./bots.repository";
   import { assertCanCreateBot } from "@/services/limits/limit.service";
-  
+  import { createModuleLogger } from "@/utils/logger";
+
+  const log = createModuleLogger("bots");
+
   export const createBot = async (
     organizationId: string,
     data: any
   ) => {
     await assertCanCreateBot(organizationId);
 
-    return createBotRepo(
-      organizationId,
-      data
+    const bot = await createBotRepo(organizationId, data);
+
+    log.info(
+      { organizationId, botId: bot.id, name: bot.name },
+      "Bot created"
     );
+
+    return bot;
   };
   
   export const getBots = async (

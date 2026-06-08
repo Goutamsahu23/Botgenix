@@ -2,8 +2,11 @@ import { MessageRole } from "@/generated/prisma/client";
 import { prisma } from "@/config/database";
 import { assignFreePlanToOrganizationRepo } from "@/modules/billing/billing.repository";
 import { PlanLimitError } from "@/errors";
+import { createModuleLogger } from "@/utils/logger";
 
 import { ACTIVE_SUBSCRIPTION_STATUSES } from "./limits.constants";
+
+const log = createModuleLogger("limits");
 import type { OrgLimits, OrgUsage } from "./limits.types";
 
 export type { OrgLimits, OrgUsage } from "./limits.types";
@@ -87,6 +90,10 @@ export const assertCanCreateBot = async (organizationId: string) => {
   const { limits, usage } = await getOrgLimitsAndUsage(organizationId);
 
   if (usage.bots >= limits.maxBots) {
+    log.warn(
+      { organizationId, limitType: "bots", usage: usage.bots, max: limits.maxBots },
+      "Plan limit exceeded"
+    );
     throw new PlanLimitError(
       "bots",
       `Bot limit reached (${limits.maxBots} on ${limits.planName} plan)`
@@ -101,6 +108,15 @@ export const assertCanUploadDocument = async (
   const { limits, usage } = await getOrgLimitsAndUsage(organizationId);
 
   if (usage.documents >= limits.maxDocuments) {
+    log.warn(
+      {
+        organizationId,
+        limitType: "documents",
+        usage: usage.documents,
+        max: limits.maxDocuments,
+      },
+      "Plan limit exceeded"
+    );
     throw new PlanLimitError(
       "documents",
       `Document limit reached (${limits.maxDocuments} on ${limits.planName} plan)`
@@ -108,6 +124,16 @@ export const assertCanUploadDocument = async (
   }
 
   if (usage.storageBytes + incomingBytes > limits.maxStorageBytes) {
+    log.warn(
+      {
+        organizationId,
+        limitType: "storage",
+        usage: usage.storageBytes,
+        incomingBytes,
+        max: limits.maxStorageBytes,
+      },
+      "Plan limit exceeded"
+    );
     throw new PlanLimitError(
       "storage",
       `Storage limit reached (${limits.maxStorageBytes} bytes on ${limits.planName} plan)`
@@ -119,6 +145,15 @@ export const assertCanSendMessage = async (organizationId: string) => {
   const { limits, usage } = await getOrgLimitsAndUsage(organizationId);
 
   if (usage.messages >= limits.maxMessages) {
+    log.warn(
+      {
+        organizationId,
+        limitType: "messages",
+        usage: usage.messages,
+        max: limits.maxMessages,
+      },
+      "Plan limit exceeded"
+    );
     throw new PlanLimitError(
       "messages",
       `Message limit reached (${limits.maxMessages} this period on ${limits.planName} plan)`

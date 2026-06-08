@@ -1,9 +1,12 @@
 import { Request, Response } from "express";
 
 import { sendErrorResponse } from "@/errors";
+import { createModuleLogger } from "@/utils/logger";
 import { registerUser, loginUser } from "@/modules/auth/auth.service";
 import { loginSchema, registerSchema } from "./auth.schema";
 import { clearAuthCookie, setAuthCookie } from "./auth.utils";
+
+const log = createModuleLogger("auth");
 
 export const register = async (req: Request, res: Response) => {
   try {
@@ -38,8 +41,10 @@ export const login = async (req: Request, res: Response) => {
   }
 };
 
-export const logout = async (_req: Request, res: Response) => {
+export const logout = async (req: Request, res: Response) => {
   clearAuthCookie(res);
+
+  log.info({ userId: req.user?.id }, "User logged out");
 
   return res.status(200).json({
     success: true,

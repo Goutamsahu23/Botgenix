@@ -4,6 +4,7 @@ import { ZodError } from "zod";
 import { AppError, isAppError } from "./AppError";
 import { AuthError } from "./AuthError";
 import { ValidationError } from "./ValidationError";
+import { logAppError } from "@/utils/logger";
 
 export type ErrorResponseBody = {
   success: false;
@@ -72,9 +73,7 @@ export const toErrorResponse = (error: AppError): ErrorResponseBody => {
 export const sendErrorResponse = (res: Response, error: unknown) => {
   const appError = normalizeError(error);
 
-  if (!appError.isOperational) {
-    console.error(appError);
-  }
+  logAppError(appError);
 
   return res.status(appError.statusCode).json(toErrorResponse(appError));
 };

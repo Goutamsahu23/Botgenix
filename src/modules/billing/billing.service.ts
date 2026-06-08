@@ -1,6 +1,7 @@
 import { getAppUrl } from "@/config/stripe";
 import { BillingError } from "@/errors";
 import { getOrgLimitsAndUsage } from "@/services/limits/limit.service";
+import { createModuleLogger } from "@/utils/logger";
 
 import {
   BILLING_CANCEL_PATH,
@@ -21,6 +22,8 @@ import {
   normalizeStripeSubscription,
   syncStripeSubscription,
 } from "./billing.utils";
+
+const log = createModuleLogger("billing");
 
 export const listPlans = async () => {
   return listActivePlansRepo();
@@ -101,6 +104,15 @@ export const createCheckoutSession = async (
     },
   });
 
+  log.info(
+    {
+      organizationId,
+      planId: plan.id,
+      sessionId: session.id,
+    },
+    "Stripe checkout session created"
+  );
+
   return { url: session.url, sessionId: session.id };
 };
 
@@ -120,6 +132,8 @@ export const createPortalSession = async (organizationId: string) => {
     customer: org.stripeCustomerId,
     return_url: `${getAppUrl()}${BILLING_PORTAL_RETURN_PATH}`,
   });
+
+  log.info({ organizationId }, "Stripe billing portal session created");
 
   return { url: session.url };
 };
@@ -152,6 +166,8 @@ export const handleStripeWebhook = async (
     signature,
     webhookSecret
   );
+
+  log.info({ eventType: event.type, eventId: event.id }, "Stripe webhook received");
 
   switch (event.type) {
     case "checkout.session.completed": {

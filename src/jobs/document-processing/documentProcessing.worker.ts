@@ -6,18 +6,19 @@ import { redisConnection } from "@/config/redis";
 import { prisma } from "@/config/database";
 import { downloadObject } from "@/services/storage/s3.service";
 import { indexDocumentChunks } from "@/services/search/org-index.service";
+import { createModuleLogger } from "@/utils/logger";
 
 import { extractPdfText } from "./parsers/pdf.parser";
+import { chunkText } from "@/utils/chunkText";
 
-import { chunkText }
-  from "@/utils/chunkText";
+const log = createModuleLogger("document-worker");
 
 export const documentWorker = new Worker(
   "document-processing",
   async (job) => {
     const { documentId, fileKey } = job.data;
 
-    console.log(`Processing document ${documentId}...`);
+    log.info({ jobId: job.id, documentId, fileKey }, "Processing document");
 
     await prisma.document.update({
       where: { id: documentId },
@@ -55,8 +56,16 @@ export const documentWorker = new Worker(
       chunks
     );
 
-    console.log(
-      `Indexed ${chunks.length} chunk(s) for document ${documentId} in ${indexName}`
+    log.info(
+      {
+        jobId: job.id,
+        documentId,
+        organizationId: document.organizationId,
+        botId: document.botId,
+        chunkCount: chunks.length,
+        indexName,
+      },
+      "Document indexed in search"
     );
 
     await prisma.document.update({
@@ -64,7 +73,7 @@ export const documentWorker = new Worker(
       data: { status: "INDEXED" },
     });
 
-    console.log(`Processed document ${documentId}`);
+    log.info({ jobId: job.id, documentId }, "Document processing completed");
   },
   {
     connection: redisConnection,
@@ -72,19 +81,26 @@ export const documentWorker = new Worker(
 );
 
 documentWorker.on("error", (error) => {
-  console.error("Worker error:", error);
+  log.error({ err: error }, "Document worker error");
 });
 
 documentWorker.on("active", (job) => {
-  console.log(`Job ${job.id} started (${job.name})`);
+  log.debug({ jobId: job.id, jobName: job.name }, "Job started");
 });
 
 documentWorker.on("completed", (job) => {
-  console.log(`Job ${job.id} completed`);
+  log.info({ jobId: job.id, jobName: job.name }, "Job completed");
 });
 
 documentWorker.on("failed", async (job, error) => {
-  console.error(`Job ${job?.id} failed:`, error);
+  log.error(
+    {
+      err: error,
+      jobId: job?.id,
+      documentId: job?.data?.documentId,
+    },
+    "Document job failed"
+  );
 
   const documentId = job?.data?.documentId as string | undefined;
 
@@ -97,8 +113,13 @@ documentWorker.on("failed", async (job, error) => {
       where: { id: documentId },
       data: { status: "FAILED" },
     });
+
+    log.warn({ documentId, jobId: job?.id }, "Document marked as FAILED");
   } catch (updateError) {
-    console.error("Failed to mark document as FAILED:", updateError);
+    log.error(
+      { err: updateError, documentId, jobId: job?.id },
+      "Failed to mark document as FAILED"
+    );
   }
 });
 
