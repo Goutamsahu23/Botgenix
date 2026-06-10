@@ -1,0 +1,66 @@
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-medium transition-colors;
+    border-radius: var(--radius-lg);
+  }
+
+  .btn-primary {
+    @apply bg-primary-500 text-white hover:bg-primary-600;
+  }
+
+  .btn-secondary {
+    @apply bg-neutral-100 text-neutral-900 hover:bg-neutral-200;
+  }
+
+  .btn-inverted {
+    @apply bg-neutral-900 text-white hover:bg-neutral-800;
+  }
+
+  .btn-outlined {
+    @apply border border-neutral-200 bg-surface text-neutral-900 hover:bg-neutral-50;
+  }
+
+  .input {
+    @apply w-full bg-neutral-100 text-neutral-900 placeholder:text-neutral-400 outline-none;
+    border-radius: var(--radius-lg);
+    padding: 0.75rem 1rem;
+  }
+
+  .input-search {
+    @apply w-full bg-neutral-100 pl-10 text-neutral-900 placeholder:text-neutral-400 outline-none;
+    border-radius: var(--radius-lg);
+    padding: 0.75rem 1rem;
+  }
+
+  .nav-pill {
+    @apply inline-flex items-center gap-1 rounded-full bg-neutral-100 p-1;
+  }
+
+  .nav-pill-item {
+    @apply flex size-10 items-center justify-center rounded-full text-neutral-500 transition-colors;
+  }
+
+  .nav-pill-item-active {
+    @apply bg-primary-500 text-white;
+  }
+
+  .icon-btn {
+    @apply inline-flex size-10 items-center justify-center rounded-lg transition-colors;
+  }
+
+  .icon-btn-primary {
+    @apply inline-flex size-10 items-center justify-center rounded-lg bg-primary-500 text-white transition-colors hover:bg-primary-600;
+  }
+
+  .icon-btn-secondary {
+    @apply inline-flex size-10 items-center justify-center rounded-lg bg-secondary-400 text-white transition-colors hover:bg-secondary-500;
+  }
+
+  .icon-btn-tertiary {
+    @apply inline-flex size-10 items-center justify-center rounded-lg bg-tertiary-500 text-white transition-colors hover:bg-tertiary-600;
+  }
+
+  .icon-btn-destructive {
+    @apply inline-flex size-10 items-center justify-center rounded-lg bg-destructive text-white transition-colors hover:opacity-90;
+  }
+}
