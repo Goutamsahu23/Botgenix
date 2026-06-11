@@ -1,0 +1,13 @@
+/* Locked to initial viewport height — does not shrink when devtools open */
+@media (min-width: 1024px) {
+  .org-viewport-height {
+    min-height: calc(var(--org-stable-vh, 100vh) - 3rem);
+    flex-shrink: 0;
+  }
+
+  .org-hero-height {
+    height: calc(var(--org-stable-vh, 100vh) - 3rem);
+    min-height: calc(var(--org-stable-vh, 100vh) - 3rem);
+    flex-shrink: 0;
+  }
+}

@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CheckIcon, LockIcon, MailIcon, UserIcon } from "@/lib/icons";
 import { AuthField } from "./AuthField";
 import { SocialAuthButtons } from "./SocialAuthButtons";
 
 export function SignupForm() {
+  const router = useRouter();
   const [agreed, setAgreed] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   return (
     <div className="flex min-h-dvh flex-col overflow-y-auto bg-neutral-50 px-5 py-4 sm:px-8 lg:h-full lg:min-h-0 lg:px-10">
@@ -52,7 +55,14 @@ export function SignupForm() {
 
           <form
             className="space-y-2.5"
-            onSubmit={(event) => event.preventDefault()}
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (!agreed || isSubmitting) return;
+
+              setIsSubmitting(true);
+              // TODO: replace with real signup API call
+              router.push("/register-organization");
+            }}
           >
             <AuthField
               compact
@@ -119,11 +129,11 @@ export function SignupForm() {
 
             <button
               type="submit"
-              disabled={!agreed}
+              disabled={!agreed || isSubmitting}
               className="btn btn-primary w-full py-2.5 disabled:cursor-not-allowed disabled:opacity-50"
               title={!agreed ? "Accept the terms to continue" : undefined}
             >
-              Create Account
+              {isSubmitting ? "Creating account..." : "Create Account"}
             </button>
           </form>
         </div>

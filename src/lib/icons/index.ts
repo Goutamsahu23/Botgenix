@@ -1,4 +1,6 @@
+export { ArrowRightIcon } from "./ArrowRightIcon";
 export { BellIcon } from "./BellIcon";
+export { CameraIcon } from "./CameraIcon";
 export { CheckIcon } from "./CheckIcon";
 export { GitHubIcon } from "./GitHubIcon";
 export { GoogleIcon } from "./GoogleIcon";
@@ -6,6 +8,7 @@ export { HelpCircleIcon } from "./HelpCircleIcon";
 export { LayersIcon } from "./LayersIcon";
 export { LockIcon } from "./LockIcon";
 export { MailIcon } from "./MailIcon";
+export { ShieldIcon } from "./ShieldIcon";
 export { SparkleIcon } from "./SparkleIcon";
 export { UserIcon } from "./UserIcon";
 export type { IconProps } from "./types";
