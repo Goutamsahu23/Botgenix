@@ -61,10 +61,6 @@
   --success: #22c55e;
   --warning: #f59e0b;
 
-  /* Typography */
-  --font-headline: var(--font-plus-jakarta);
-  --font-body: var(--font-inter);
-
   --text-display-size: 3.5625rem;
   --text-display-line: 4rem;
   --text-display-tracking: -0.02em;

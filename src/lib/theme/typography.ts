@@ -1,7 +1,7 @@
 export const fontFamilies = {
-  headline: "var(--font-headline), system-ui, sans-serif",
-  body: "var(--font-body), system-ui, sans-serif",
-  label: "var(--font-body), system-ui, sans-serif",
+  headline: 'var(--font-plus-jakarta), system-ui, sans-serif',
+  body: 'var(--font-inter), system-ui, sans-serif',
+  label: 'var(--font-inter), system-ui, sans-serif',
 } as const;
 
 export const typography = {

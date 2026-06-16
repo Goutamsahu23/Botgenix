@@ -6,6 +6,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-plus-jakarta",
   subsets: ["latin"],
   display: "swap",
+  weight: ["400", "500", "600", "700"],
 });
 
 const inter = Inter({
@@ -29,7 +30,9 @@ export default function RootLayout({
       lang="en"
       className={`${plusJakartaSans.variable} ${inter.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-background font-body">{children}</body>
+      <body className={`${inter.className} min-h-full bg-background antialiased`}>
+        {children}
+      </body>
     </html>
   );
 }
