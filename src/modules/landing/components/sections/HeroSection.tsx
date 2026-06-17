@@ -6,7 +6,7 @@ import { HeroVideo } from "../ui/HeroVideo";
 export function HeroSection() {
   return (
     <section className="relative overflow-hidden bg-neutral-50">
-      <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 py-16 lg:grid-cols-2 lg:gap-16 lg:px-8 lg:py-24">
+      <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 py-[30px] lg:grid-cols-2 lg:gap-16 lg:px-8">
         <div className="flex flex-col gap-6">
           <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-tertiary-50 px-3 py-1 text-label-sm font-semibold tracking-wider text-tertiary-600 uppercase">
             <SparkleIcon className="text-tertiary-500" />
