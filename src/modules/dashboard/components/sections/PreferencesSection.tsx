@@ -1,3 +1,6 @@
+"use client";
+
+import { useTheme } from "@wrksz/themes/client";
 import { ClockIcon, GlobeIcon, MoonIcon, SlidersIcon } from "@/lib/icons";
 import { settingsContent } from "../../constants/settingsContent";
 import { SettingsSelect } from "../ui/SettingsSelect";
@@ -11,6 +14,8 @@ const preferenceIcons = {
 
 export function PreferencesSection() {
   const { preferences } = settingsContent;
+  const { resolvedTheme, setTheme } = useTheme();
+  const darkMode = resolvedTheme === "dark";
 
   return (
     <section className="rounded-2xl border border-neutral-100 bg-surface p-5 shadow-sm lg:p-6">
@@ -54,7 +59,11 @@ export function PreferencesSection() {
                     options={item.options}
                   />
                 ) : (
-                  <ToggleSwitch enabled={item.enabled} label={item.title} />
+                  <ToggleSwitch
+                    enabled={darkMode}
+                    label={item.title}
+                    onChange={(enabled) => setTheme(enabled ? "dark" : "light")}
+                  />
                 )}
               </div>
             </li>

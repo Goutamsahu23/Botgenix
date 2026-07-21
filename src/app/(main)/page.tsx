@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { LandingPage } from "@/modules/landing";
 
 export const metadata: Metadata = {
-  title: "Botgenix — Turn your business knowledge into a smart AI assistant",
+  title: "Botgenix — Your business answers itself",
   description:
-    "Automate customer support and answer queries instantly with a custom chatbot trained on your own documents, websites, and FAQs.",
+    "Upload your PDFs, train a helpful chatbot on your business knowledge, and deploy a brandable support widget to your website in minutes.",
 };
 
 export default function Home() {

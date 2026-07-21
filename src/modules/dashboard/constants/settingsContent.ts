@@ -25,14 +25,6 @@ export const settingsContent = {
     },
     avatarInitials: "AS",
   },
-  proPlan: {
-    title: "Pro Plan",
-    description:
-      "Your subscription renews in 12 days. Manage payment methods in billing.",
-    price: "$49",
-    period: "/mo",
-    cta: { label: "View Billing", href: "/dashboard/settings/billing" },
-  },
   organization: {
     label: "Organization",
     companyName: {

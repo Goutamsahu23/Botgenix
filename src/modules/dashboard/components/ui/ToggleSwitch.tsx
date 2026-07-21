@@ -1,15 +1,21 @@
 type ToggleSwitchProps = {
   enabled: boolean;
   label: string;
+  onChange?: (enabled: boolean) => void;
 };
 
-export function ToggleSwitch({ enabled, label }: ToggleSwitchProps) {
+export function ToggleSwitch({
+  enabled,
+  label,
+  onChange,
+}: ToggleSwitchProps) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={enabled}
       aria-label={label}
+      onClick={() => onChange?.(!enabled)}
       className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
         enabled ? "bg-primary-500" : "bg-neutral-200"
       }`}

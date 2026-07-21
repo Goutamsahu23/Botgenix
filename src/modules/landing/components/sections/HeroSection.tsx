@@ -1,63 +1,49 @@
 import Link from "next/link";
-import { SparkleIcon } from "@/lib/icons";
-import { heroContent } from "../../constants/heroContent";
-import { HeroVideo } from "../ui/HeroVideo";
+import { ProductPreview } from "../ui/ProductPreview";
 
 export function HeroSection() {
   return (
-    <section className="relative overflow-hidden bg-neutral-50">
-      <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 py-[30px] lg:grid-cols-2 lg:gap-16 lg:px-8">
-        <div className="flex flex-col gap-6">
-          <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-tertiary-50 px-3 py-1 text-label-sm font-semibold tracking-wider text-tertiary-600 uppercase">
-            <SparkleIcon className="text-tertiary-500" />
-            {heroContent.badge}
+    <section className="hero-section">
+      <div className="hero-orb hero-orb-one" />
+      <div className="hero-orb hero-orb-two" />
+      <div className="landing-container hero-layout">
+        <div className="hero-copy">
+          <span className="eyebrow-pill">
+            <i />
+            No code required <b>·</b> Live in minutes
           </span>
-
-          <h1 className="max-w-xl font-headline text-headline-lg leading-tight text-neutral-900 lg:text-[2.75rem] lg:leading-[1.15]">
-            {heroContent.headline.prefix}
-            <span className="text-primary-500">{heroContent.headline.highlight}</span>
+          <h1>
+            Your business
+            <span> answers itself.</span>
           </h1>
-
-          <p className="max-w-lg text-body-lg text-neutral-500">
-            {heroContent.description}
+          <p>
+            Train a helpful chatbot on the PDFs your business already uses,
+            then deploy it to your website in minutes.
           </p>
-
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="hero-actions">
             <Link
-              href={heroContent.primaryCta.href}
-              className="btn btn-primary px-6 py-3 shadow-md"
+              href="/signup"
+              className="landing-button landing-button-primary"
             >
-              {heroContent.primaryCta.label}
+              Start free
+              <span aria-hidden>↗</span>
             </Link>
-            <button type="button" className="btn btn-secondary px-6 py-3">
-              {heroContent.secondaryCta.label}
-            </button>
+            <Link href="#how-it-works" className="landing-button landing-button-ghost">
+              <span className="play-icon" aria-hidden>▶</span>
+              See how it works
+            </Link>
           </div>
-
-          <div className="flex items-center gap-3 pt-2">
-            <div className="flex -space-x-2">
-              {heroContent.teamAvatars.map((gradient, index) => (
-                <div
-                  key={gradient}
-                  className={`size-9 rounded-full border-2 border-neutral-50 bg-gradient-to-br ${gradient}`}
-                  aria-hidden
-                  style={{ zIndex: heroContent.teamAvatars.length - index }}
-                />
-              ))}
-            </div>
-            <p className="text-body-md text-neutral-500">
-              {heroContent.socialProof.prefix}
-              <span className="font-semibold text-neutral-800">
-                {heroContent.socialProof.count}
-              </span>
-              {heroContent.socialProof.suffix}
-            </p>
+          <div className="hero-note">
+            <span>✓</span> Free plan available
+            <span>✓</span> No credit card
+            <span>✓</span> One-line embed
           </div>
         </div>
-
-        <div className="flex justify-center lg:justify-end">
-          <HeroVideo />
-        </div>
+        <ProductPreview />
+      </div>
+      <div className="hero-marquee" aria-hidden>
+        <span>UPLOAD</span><b>✦</b><span>ORGANIZE</span><b>✦</b>
+        <span>ANSWER</span><b>✦</b><span>DELIGHT</span><b>✦</b>
       </div>
     </section>
   );

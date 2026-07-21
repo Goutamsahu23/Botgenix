@@ -38,6 +38,12 @@ export const sidebarContent = {
       icon: "barChart" satisfies SidebarIconKey,
     },
     {
+      id: "deploy",
+      label: "Deploy",
+      href: "/dashboard/deploy",
+      icon: "key" satisfies SidebarIconKey,
+    },
+    {
       id: "settings",
       label: "Settings",
       href: "/dashboard/settings",
@@ -50,14 +56,9 @@ export const sidebarContent = {
       href: "/support",
       icon: "helpCircle" satisfies SidebarIconKey,
     },
-    {
-      label: "API Keys",
-      href: "/dashboard/api-keys",
-      icon: "key" satisfies SidebarIconKey,
-    },
   ],
   newChatbot: {
     label: "New Chatbot",
-    href: "/bots/new",
+    href: "/dashboard?create=1",
   },
 } as const;

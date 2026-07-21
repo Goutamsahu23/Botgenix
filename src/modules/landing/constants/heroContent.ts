@@ -1,26 +1,17 @@
 export const heroContent = {
-  badge: "New: GPT-4o Integration Now Available",
+  badge: "No code required · Live in minutes",
   headline: {
-    prefix: "Turn your business knowledge into a ",
-    highlight: "smart AI assistant",
+    prefix: "Your business ",
+    highlight: "answers itself.",
   },
   description:
-    "Automate customer support and answer queries instantly with a custom chatbot trained on your own documents, websites, and FAQs.",
+    "Train a helpful chatbot on the PDFs your business already uses, then deploy it to your website in minutes.",
   primaryCta: {
-    label: "Get Started for Free",
+    label: "Start free",
     href: "/signup",
   },
   secondaryCta: {
-    label: "Watch Demo",
+    label: "See how it works",
+    href: "#how-it-works",
   },
-  socialProof: {
-    prefix: "Trusted by over ",
-    count: "1,000+",
-    suffix: " innovative teams",
-  },
-  teamAvatars: [
-    "from-primary-400 to-primary-600",
-    "from-secondary-400 to-secondary-600",
-    "from-tertiary-400 to-tertiary-600",
-  ],
 } as const;

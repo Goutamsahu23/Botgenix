@@ -2,86 +2,44 @@ import Link from "next/link";
 
 const footerLinks = {
   product: [
-    { label: "Features", href: "/features" },
+    { label: "Features", href: "/#features" },
+    { label: "How it works", href: "/#how-it-works" },
     { label: "Pricing", href: "/pricing" },
-    { label: "Integrations", href: "/integrations" },
-    { label: "Changelog", href: "/changelog" },
   ],
-  company: [
-    { label: "About", href: "/about" },
-    { label: "Blog", href: "/blog" },
-    { label: "Careers", href: "/careers" },
-    { label: "Contact", href: "/contact" },
-  ],
-  resources: [
-    { label: "Documentation", href: "/docs" },
-    { label: "API Reference", href: "/docs/api" },
-    { label: "Support", href: "/support" },
-    { label: "Status", href: "/status" },
-  ],
-  legal: [
-    { label: "Privacy", href: "/privacy" },
-    { label: "Terms", href: "/terms" },
-    { label: "Security", href: "/security" },
+  account: [
+    { label: "Start free", href: "/signup" },
+    { label: "Log in", href: "/login" },
   ],
 } as const;
 
 export function Footer() {
-  const year = new Date().getFullYear();
-
   return (
-    <footer className="mt-auto border-t border-neutral-200 bg-surface">
-      <div className="mx-auto max-w-7xl px-6 py-12 lg:px-8">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="sm:col-span-2 lg:col-span-1">
+    <footer className="mt-auto border-t border-neutral-800 bg-neutral-950 text-white">
+      <div className="mx-auto max-w-7xl px-6 py-14 lg:px-8">
+        <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-[1fr_180px_180px]">
+          <div>
             <Link
               href="/"
-              className="font-headline text-title-md font-bold text-neutral-900"
+              className="flex items-center gap-2.5 font-headline text-title-md font-bold text-white"
             >
+              <span className="grid size-8 place-items-center rounded-xl bg-gradient-to-br from-primary-500 to-tertiary-500 text-xs shadow-lg shadow-primary-500/20">B</span>
               Botgenix
             </Link>
-            <p className="mt-3 max-w-xs text-body-sm text-neutral-500">
-              Build, deploy, and manage AI bots that understand your business.
+            <p className="mt-4 max-w-sm text-sm leading-6 text-neutral-400">
+              Turn the PDFs your business trusts into a helpful chatbot your
+              customers can use anywhere.
             </p>
           </div>
 
           <FooterColumn title="Product" links={footerLinks.product} />
-          <FooterColumn title="Company" links={footerLinks.company} />
-          <FooterColumn title="Resources" links={footerLinks.resources} />
-          <FooterColumn title="Legal" links={footerLinks.legal} />
+          <FooterColumn title="Account" links={footerLinks.account} />
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-neutral-200 pt-8 sm:flex-row">
-          <p className="text-body-sm text-neutral-500">
-            &copy; {year} Botgenix. All rights reserved.
+        <div className="mt-12 flex flex-col justify-between gap-4 border-t border-neutral-800 pt-7 sm:flex-row sm:items-center">
+          <p className="text-xs text-neutral-500">
+            &copy; 2026 Botgenix. All rights reserved.
           </p>
-
-          <div className="flex items-center gap-6">
-            <Link
-              href="https://twitter.com"
-              className="text-body-sm text-neutral-500 transition-colors hover:text-primary-500"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Twitter
-            </Link>
-            <Link
-              href="https://github.com"
-              className="text-body-sm text-neutral-500 transition-colors hover:text-primary-500"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              GitHub
-            </Link>
-            <Link
-              href="https://linkedin.com"
-              className="text-body-sm text-neutral-500 transition-colors hover:text-primary-500"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              LinkedIn
-            </Link>
-          </div>
+          <p className="text-xs text-neutral-600">PDFs in. Helpful answers out.</p>
         </div>
       </div>
     </footer>
@@ -97,13 +55,13 @@ function FooterColumn({
 }) {
   return (
     <div>
-      <h3 className="text-label-md font-medium text-neutral-900">{title}</h3>
+      <h3 className="text-xs font-bold uppercase tracking-[.15em] text-neutral-500">{title}</h3>
       <ul className="mt-4 space-y-3">
         {links.map(({ label, href }) => (
           <li key={href}>
             <Link
               href={href}
-              className="text-body-sm text-neutral-500 transition-colors hover:text-primary-500"
+              className="text-sm text-neutral-400 transition-colors hover:text-white"
             >
               {label}
             </Link>

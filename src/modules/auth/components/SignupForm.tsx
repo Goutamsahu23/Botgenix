@@ -3,141 +3,148 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { CheckIcon, LockIcon, MailIcon, UserIcon } from "@/lib/icons";
-import { AuthField } from "./AuthField";
-import { SocialAuthButtons } from "./SocialAuthButtons";
+import { ArrowRightIcon, LockIcon, MailIcon, UserIcon } from "@/lib/icons";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { ApiError } from "@/lib/api/errors";
+import { AuthBrand } from "./AuthBrand";
 
 export function SignupForm() {
   const router = useRouter();
+  const { register } = useAuth();
   const [agreed, setAgreed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
   return (
-    <div className="flex min-h-dvh flex-col overflow-y-auto bg-neutral-50 px-5 py-4 sm:px-8 lg:h-full lg:min-h-0 lg:px-10">
-      <div className="flex shrink-0 items-center gap-2">
-        <div className="flex size-8 items-center justify-center rounded-lg bg-primary-500">
-          <span className="font-headline text-sm font-bold text-white">B</span>
-        </div>
-        <span className="font-headline text-title-sm font-bold text-neutral-900">
-          Botgenix
-        </span>
-      </div>
+    <section className="auth-panel">
+      <AuthBrand />
+      <div className="auth-panel-kicker">Start free</div>
+      <h1>Build the bot that answers for you.</h1>
+      <p>
+        Create an account, name your workspace, upload PDFs — deploy the same
+        day.
+      </p>
 
-      <div className="mx-auto flex w-full max-w-md min-h-0 flex-1 flex-col justify-center gap-3 py-2">
-        <div className="shrink-0 space-y-1.5">
-          <span className="inline-flex w-fit rounded-full bg-tertiary-50 px-2.5 py-0.5 text-label-sm font-semibold tracking-wider text-tertiary-500 uppercase">
-            Start building today
-          </span>
+      <form
+        className="auth-form"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (!agreed || isSubmitting) return;
 
-          <h1 className="font-headline text-title-lg text-neutral-900">
-            Create your workspace
-          </h1>
-          <p className="text-body-sm text-neutral-500">
-            Join 10,000+ teams automating their workflows with Botgenix AI.
-          </p>
-        </div>
+          setIsSubmitting(true);
+          setError(null);
 
-        <div className="flex shrink-0 items-center gap-2 rounded-xl border border-primary-200 bg-primary-50 px-3 py-2 text-body-sm text-primary-600">
-          <CheckIcon className="shrink-0 text-primary-500" />
-          Free 14-day trial. No credit card required.
-        </div>
+          try {
+            await register({
+              name: fullName.trim(),
+              email: email.trim(),
+              password,
+            });
+            router.push("/register-organization");
+          } catch (err) {
+            setError(
+              err instanceof ApiError
+                ? err.message
+                : "Unable to create your account. Please try again.",
+            );
+          } finally {
+            setIsSubmitting(false);
+          }
+        }}
+      >
+        {error ? <div className="auth-error">{error}</div> : null}
 
-        <div className="min-h-0 shrink space-y-2.5">
-          <SocialAuthButtons compact />
-
-          <div className="flex items-center gap-2">
-            <div className="h-px flex-1 bg-neutral-200" />
-            <span className="text-label-sm font-medium tracking-wider text-neutral-400 uppercase">
-              Or continue with email
+        <div className="auth-field">
+          <label htmlFor="signup-name">Full name</label>
+          <div className="auth-field-shell">
+            <span>
+              <UserIcon />
             </span>
-            <div className="h-px flex-1 bg-neutral-200" />
-          </div>
-
-          <form
-            className="space-y-2.5"
-            onSubmit={async (event) => {
-              event.preventDefault();
-              if (!agreed || isSubmitting) return;
-
-              setIsSubmitting(true);
-              // TODO: replace with real signup API call
-              router.push("/register-organization");
-            }}
-          >
-            <AuthField
-              compact
-              label="Full name"
-              icon={<UserIcon />}
+            <input
+              id="signup-name"
               type="text"
               name="fullName"
-              placeholder="John Doe"
+              value={fullName}
+              onChange={(event) => setFullName(event.target.value)}
+              placeholder="Alex Morgan"
               autoComplete="name"
+              className="auth-input"
+              required
+              minLength={2}
             />
+          </div>
+        </div>
 
-            <AuthField
-              compact
-              label="Work email"
-              icon={<MailIcon />}
+        <div className="auth-field">
+          <label htmlFor="signup-email">Work email</label>
+          <div className="auth-field-shell">
+            <span>
+              <MailIcon />
+            </span>
+            <input
+              id="signup-email"
               type="email"
               name="email"
-              placeholder="john@company.com"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="alex@company.com"
               autoComplete="email"
+              className="auth-input"
+              required
             />
+          </div>
+        </div>
 
-            <AuthField
-              compact
-              label="Password"
-              icon={<LockIcon />}
+        <div className="auth-field">
+          <label htmlFor="signup-password">Password</label>
+          <div className="auth-field-shell">
+            <span>
+              <LockIcon />
+            </span>
+            <input
+              id="signup-password"
               type="password"
               name="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
               placeholder="••••••••"
               autoComplete="new-password"
-              hint="Must be at least 8 characters with a symbol."
+              className="auth-input"
+              required
+              minLength={8}
             />
-
-            <div className="flex items-start gap-2">
-              <input
-                id="terms-agreement"
-                type="checkbox"
-                checked={agreed}
-                onChange={(event) => setAgreed(event.target.checked)}
-                className="mt-0.5 size-3.5 shrink-0 cursor-pointer rounded border-neutral-300 text-primary-500 focus:ring-primary-500"
-              />
-              <label
-                htmlFor="terms-agreement"
-                className="cursor-pointer text-label-sm text-neutral-600"
-              >
-                I agree to the{" "}
-                <Link
-                  href="/terms"
-                  className="font-medium text-primary-500 hover:underline"
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  Terms of Service
-                </Link>{" "}
-                and{" "}
-                <Link
-                  href="/privacy"
-                  className="font-medium text-primary-500 hover:underline"
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  Privacy Policy
-                </Link>
-                .
-              </label>
-            </div>
-
-            <button
-              type="submit"
-              disabled={!agreed || isSubmitting}
-              className="btn btn-primary w-full py-2.5 disabled:cursor-not-allowed disabled:opacity-50"
-              title={!agreed ? "Accept the terms to continue" : undefined}
-            >
-              {isSubmitting ? "Creating account..." : "Create Account"}
-            </button>
-          </form>
+          </div>
+          <p className="auth-hint">At least 8 characters with a symbol.</p>
         </div>
-      </div>
-    </div>
+
+        <label className="auth-check">
+          <input
+            type="checkbox"
+            checked={agreed}
+            onChange={(event) => setAgreed(event.target.checked)}
+          />
+          <span>
+            I agree to the Terms of Service and Privacy Policy for Botgenix.
+          </span>
+        </label>
+
+        <button
+          type="submit"
+          disabled={!agreed || isSubmitting}
+          className="auth-submit"
+          title={!agreed ? "Accept the terms to continue" : undefined}
+        >
+          {isSubmitting ? "Creating account..." : "Create free account"}
+          <ArrowRightIcon />
+        </button>
+      </form>
+
+      <p className="auth-footer">
+        Already building? <Link href="/login">Sign in</Link>
+      </p>
+    </section>
   );
 }

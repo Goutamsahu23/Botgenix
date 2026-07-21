@@ -10,7 +10,7 @@ export const dashboardContent = {
   },
   actions: {
     filter: { label: "Filter" },
-    newChatbot: { label: "New Chatbot", href: "/bots/new" },
+    newChatbot: { label: "New Chatbot", href: "/dashboard?create=1" },
   },
   stats: [
     {
