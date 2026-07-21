@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 
 import { sendErrorResponse } from "@/errors";
 import { createModuleLogger } from "@/utils/logger";
+import { toPublicUser } from "@/utils/serialize";
 import { registerUser, loginUser } from "@/modules/auth/auth.service";
 import { loginSchema, registerSchema } from "./auth.schema";
 import { clearAuthCookie, setAuthCookie } from "./auth.utils";
@@ -18,7 +19,7 @@ export const register = async (req: Request, res: Response) => {
     return res.status(201).json({
       success: true,
       message: "User registered successfully",
-      user: result.user,
+      data: { user: result.user },
     });
   } catch (error) {
     return sendErrorResponse(res, error);
@@ -34,7 +35,7 @@ export const login = async (req: Request, res: Response) => {
 
     return res.json({
       success: true,
-      user: result.user,
+      data: { user: result.user },
     });
   } catch (error) {
     return sendErrorResponse(res, error);
@@ -55,14 +56,20 @@ export const logout = async (req: Request, res: Response) => {
 export const getMe = async (req: Request, res: Response) => {
   return res.json({
     success: true,
-    user: req.user,
+    data: { user: toPublicUser(req.user!) },
   });
 };
 
 export const getOrgContext = async (req: Request, res: Response) => {
   return res.json({
     success: true,
-    ctx: req.ctx,
+    data: {
+      ctx: {
+        user: toPublicUser(req.ctx!.user),
+        org: req.ctx!.org,
+        role: req.ctx!.role,
+      },
+    },
   });
 };
 

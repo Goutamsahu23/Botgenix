@@ -23,6 +23,21 @@ export const generateUploadUrl = async (
   });
 };
 
+export const uploadObject = async (
+  key: string,
+  body: Buffer,
+  contentType: string
+) => {
+  await s3.send(
+    new PutObjectCommand({
+      Bucket: process.env.AWS_BUCKET_NAME,
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+    })
+  );
+};
+
 export const downloadObject = async (key: string) => {
   const response = await s3.send(
     new GetObjectCommand({

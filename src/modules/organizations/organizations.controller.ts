@@ -7,8 +7,17 @@ import {
   updateOrganization,
   listOrganizationMembers,
   createOrganization,
+  listOrganizationsForUser,
+  inviteOrganizationMember,
+  updateOrganizationMemberRole,
+  removeOrganizationMember,
 } from "./organizations.service";
-import { createOrganizationSchema } from "./organizations.schema";
+import {
+  createOrganizationSchema,
+  inviteMemberSchema,
+  updateMemberRoleSchema,
+  updateOrganizationSchema,
+} from "./organizations.schema";
 
 export const createOrg = async (req: Request, res: Response) => {
   try {
@@ -34,6 +43,19 @@ export const createOrg = async (req: Request, res: Response) => {
   }
 };
 
+export const listOrgs = async (req: Request, res: Response) => {
+  try {
+    const memberships = await listOrganizationsForUser(req.user!.id);
+
+    return res.json({
+      success: true,
+      data: memberships,
+    });
+  } catch (error) {
+    return sendErrorResponse(res, error);
+  }
+};
+
 export const getCurrentOrg = async (req: Request, res: Response) => {
   try {
     const org = await getCurrentOrganization(req.ctx!.org.id);
@@ -49,7 +71,8 @@ export const getCurrentOrg = async (req: Request, res: Response) => {
 
 export const updateCurrentOrg = async (req: Request, res: Response) => {
   try {
-    const org = await updateOrganization(req.ctx!.org.id, req.body);
+    const body = updateOrganizationSchema.parse(req.body);
+    const org = await updateOrganization(req.ctx!.org.id, body);
 
     return res.json({
       success: true,
@@ -67,6 +90,56 @@ export const getMembers = async (req: Request, res: Response) => {
     return res.json({
       success: true,
       data: members,
+    });
+  } catch (error) {
+    return sendErrorResponse(res, error);
+  }
+};
+
+export const inviteMember = async (req: Request, res: Response) => {
+  try {
+    const body = inviteMemberSchema.parse(req.body);
+    const member = await inviteOrganizationMember(req.ctx!.org.id, body);
+
+    return res.status(201).json({
+      success: true,
+      data: member,
+    });
+  } catch (error) {
+    return sendErrorResponse(res, error);
+  }
+};
+
+export const updateMember = async (req: Request, res: Response) => {
+  try {
+    const body = updateMemberRoleSchema.parse(req.body);
+    const member = await updateOrganizationMemberRole(
+      req.ctx!.org.id,
+      req.params.memberId as string,
+      body.role,
+      req.user!.id
+    );
+
+    return res.json({
+      success: true,
+      data: member,
+    });
+  } catch (error) {
+    return sendErrorResponse(res, error);
+  }
+};
+
+export const removeMember = async (req: Request, res: Response) => {
+  try {
+    await removeOrganizationMember(
+      req.ctx!.org.id,
+      req.params.memberId as string,
+      req.user!.id
+    );
+
+    return res.json({
+      success: true,
+      message: "Member removed",
     });
   } catch (error) {
     return sendErrorResponse(res, error);

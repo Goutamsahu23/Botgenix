@@ -4,12 +4,10 @@ import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import pinoHttp from "pino-http";
 
+import { env } from "@/config";
 import { logger } from "@/utils/logger";
 import { errorHandler } from "@/middleware/errorHandler";
 import { stripeWebhookController } from "@/modules/billing/billing.controller";
-
-import { prisma } from "@/config/database";
-
 
 import authRoutes from "@/modules/auth/auth.routes";
 import organizationRoutes from "@/modules/organizations/organizations.routes";
@@ -18,8 +16,11 @@ import apiKeysRoutes from "@/modules/api-keys/apiKeys.routes";
 import documentsRoutes from "@/modules/documents/documents.routes";
 import analyticsRoutes from "@/modules/analytics/analytics.routes";
 import billingRoutes from "@/modules/billing/billing.routes";
-import chatRoutes
-  from "@/modules/chat/chat.routes";
+import chatRoutes from "@/modules/chat/chat.routes";
+import {
+  widgetPrivateRoutes,
+  widgetPublicRoutes,
+} from "@/modules/widget/widget.routes";
 
 const app = express();
 
@@ -27,9 +28,26 @@ app.set("trust proxy", 1);
 
 app.use(helmet());
 
+const allowedOrigins = env.FRONTEND_URL.split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 app.use(
   cors({
-    origin: true,
+    origin: (origin, callback) => {
+      if (!origin) {
+        return callback(null, true);
+      }
+
+      if (
+        allowedOrigins.includes(origin) ||
+        env.NODE_ENV === "development"
+      ) {
+        return callback(null, true);
+      }
+
+      return callback(new Error(`Origin ${origin} not allowed by CORS`));
+    },
     credentials: true,
   })
 );
@@ -64,46 +82,21 @@ app.use(
   })
 );
 
-app.get("/health", (req, res) => {
+app.get("/health", (_req, res) => {
   res.json({
     success: true,
     message: "Botgenix API running",
   });
 });
 
-app.get("/db-test", async (req, res) => {
-    const users = await prisma.user.findMany();
-  
-    res.json({
-      success: true,
-      users,
-    });
-  });
-
-
+app.use("/api/v1/public", widgetPublicRoutes);
+app.use("/api/v1", widgetPrivateRoutes);
 app.use("/api/v1/auth", authRoutes);
-app.use(
-  "/api/v1/organizations",
-  organizationRoutes
-);
-
+app.use("/api/v1/organizations", organizationRoutes);
 app.use("/api/v1/bots", botsRoutes);
-
-app.use(
-  "/api/v1/chat",
-  chatRoutes
-);
-
-app.use(
-  "/api/v1",
-  apiKeysRoutes
-);
-
-app.use(
-  "/api/v1/documents",
-  documentsRoutes
-);
-
+app.use("/api/v1/chat", chatRoutes);
+app.use("/api/v1", apiKeysRoutes);
+app.use("/api/v1/documents", documentsRoutes);
 app.use("/api/v1/analytics", analyticsRoutes);
 app.use("/api/v1/billing", billingRoutes);
 

@@ -2,6 +2,7 @@ import bcrypt from "bcrypt";
 
 import { AuthError, ConflictError } from "@/errors";
 import { createModuleLogger } from "@/utils/logger";
+import { toPublicUser } from "@/utils/serialize";
 
 import { BCRYPT_SALT_ROUNDS } from "./auth.constants";
 import { createUser, findUserByEmail } from "./auth.repository";
@@ -31,7 +32,7 @@ export const registerUser = async (data: RegisterInput) => {
 
   log.info({ userId: user.id, email: user.email }, "User registered");
 
-  return { user, token };
+  return { user: toPublicUser(user), token };
 };
 
 export const loginUser = async (email: string, password: string) => {
@@ -51,5 +52,5 @@ export const loginUser = async (email: string, password: string) => {
 
   log.info({ userId: user.id, email: user.email }, "User logged in");
 
-  return { user, token };
+  return { user: toPublicUser(user), token };
 };

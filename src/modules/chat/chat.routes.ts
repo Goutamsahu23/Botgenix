@@ -1,6 +1,6 @@
 import { Router } from "express";
 
-import { authenticateApiKey } from "@/middleware/authenticateApiKey";
+import { authenticateChatAccess } from "@/middleware/authenticateChatAccess";
 import {
   chatGeneralRateLimit,
   chatMessageRateLimit,
@@ -16,7 +16,7 @@ import {
 
 const router = Router();
 
-router.use(authenticateApiKey);
+router.use(authenticateChatAccess);
 router.use(chatGeneralRateLimit);
 
 router.post("/session", createSessionController);

@@ -11,21 +11,25 @@ import {
 
 const router = Router();
 
-router.use(authenticate);
-router.use(resolveOrg);
-
+// Scope auth to these routes only — never apply resolveOrg to all /api/v1/*
 router.post(
   "/bots/:botId/api-keys",
+  authenticate,
+  resolveOrg,
   createApiKeyController
 );
 
 router.get(
   "/bots/:botId/api-keys",
+  authenticate,
+  resolveOrg,
   getApiKeysController
 );
 
 router.delete(
   "/api-keys/:id",
+  authenticate,
+  resolveOrg,
   deleteApiKeyController
 );
 

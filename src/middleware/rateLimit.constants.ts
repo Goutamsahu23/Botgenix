@@ -1,9 +1,11 @@
+const isProduction = process.env.NODE_ENV === "production";
+
 export const RATE_LIMIT_DEFAULT_MESSAGE =
   "Too many requests. Please slow down and try again shortly.";
 
 export const AUTH_REGISTER_RATE_LIMIT = {
   windowMs: 60 * 60 * 1000,
-  max: 5,
+  max: isProduction ? 5 : 100,
   keyPrefix: "rl:auth:register",
   message:
     "Too many registration attempts from this address. Please try again in an hour.",
@@ -11,7 +13,7 @@ export const AUTH_REGISTER_RATE_LIMIT = {
 
 export const AUTH_LOGIN_RATE_LIMIT = {
   windowMs: 15 * 60 * 1000,
-  max: 10,
+  max: isProduction ? 10 : 100,
   keyPrefix: "rl:auth:login",
   message:
     "Too many login attempts. Please wait a few minutes before trying again.",

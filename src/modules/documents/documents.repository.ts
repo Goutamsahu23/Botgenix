@@ -43,3 +43,15 @@ export const updateDocumentStatusRepo = async (
     data: { status },
   });
 };
+
+export const deleteDocumentRepo = async (
+  organizationId: string,
+  documentId: string
+) => {
+  const existing = await findDocumentByIdRepo(organizationId, documentId);
+  if (!existing) return null;
+
+  return prisma.document.delete({
+    where: { id: documentId },
+  });
+};

@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 export const generateUploadSchema = z.object({
-  fileName: z.string(),
-  contentType: z.string(),
-  botId: z.string(),
-  fileSizeBytes: z.number().int().nonnegative().optional(),
+  fileName: z.string().min(1),
+  contentType: z.literal("application/pdf"),
+  botId: z.string().min(1),
+  fileSizeBytes: z.number().int().positive().max(25 * 1024 * 1024).optional(),
 });

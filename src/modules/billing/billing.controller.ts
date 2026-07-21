@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 
 import { sendErrorResponse } from "@/errors";
+import { serializeBigInt } from "@/utils/serialize";
 
 import {
   createCheckoutSession,
@@ -11,14 +12,11 @@ import {
 } from "./billing.service";
 import { checkoutSchema } from "./billing.schema";
 
-export const listPlansController = async (
-  _req: Request,
-  res: Response
-) => {
+export const listPlansController = async (_req: Request, res: Response) => {
   try {
     const plans = await listPlans();
 
-    return res.json({ success: true, data: plans });
+    return res.json({ success: true, data: serializeBigInt(plans) });
   } catch (error) {
     return sendErrorResponse(res, error);
   }
@@ -31,7 +29,7 @@ export const getSubscriptionController = async (
   try {
     const data = await getSubscriptionSummary(req.ctx!.org.id);
 
-    return res.json({ success: true, data });
+    return res.json({ success: true, data: serializeBigInt(data) });
   } catch (error) {
     return sendErrorResponse(res, error);
   }
@@ -56,10 +54,7 @@ export const createCheckoutController = async (
   }
 };
 
-export const createPortalController = async (
-  req: Request,
-  res: Response
-) => {
+export const createPortalController = async (req: Request, res: Response) => {
   try {
     const data = await createPortalSession(req.ctx!.org.id);
 
@@ -69,10 +64,7 @@ export const createPortalController = async (
   }
 };
 
-export const stripeWebhookController = async (
-  req: Request,
-  res: Response
-) => {
+export const stripeWebhookController = async (req: Request, res: Response) => {
   try {
     const signature = req.headers["stripe-signature"];
 

@@ -34,11 +34,15 @@ export const ensureOrgIndex = async (organizationId: string) => {
   }
 
   const index = meilisearch.index(indexName);
-  await index.updateFilterableAttributes([
-    "botId",
-    "organizationId",
-    "documentId",
-  ]);
+
+  const filterable = await index.getFilterableAttributes();
+  const required = ["botId", "organizationId", "documentId"] as const;
+  const missing = required.filter((attr) => !filterable.includes(attr));
+
+  if (missing.length > 0) {
+    const settingsTask = await index.updateFilterableAttributes([...required]);
+    await waitForTask(settingsTask.taskUid);
+  }
 
   return index;
 };

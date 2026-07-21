@@ -30,8 +30,8 @@ export const listPlans = async () => {
 };
 
 export const getSubscriptionSummary = async (organizationId: string) => {
-  const billing = await getOrganizationBillingRepo(organizationId);
   const { limits, usage } = await getOrgLimitsAndUsage(organizationId);
+  const billing = await getOrganizationBillingRepo(organizationId);
 
   return {
     organization: {

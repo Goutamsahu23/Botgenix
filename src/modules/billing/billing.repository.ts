@@ -1,5 +1,6 @@
 import { SubscriptionStatus } from "@/generated/prisma/client";
 import { prisma } from "@/config/database";
+import { BillingError } from "@/errors";
 
 export const listActivePlansRepo = async () => {
   return prisma.plan.findMany({
@@ -90,7 +91,11 @@ export const assignFreePlanToOrganizationRepo = async (
   const freePlan = await findPlanBySlugRepo("free");
 
   if (!freePlan) {
-    throw new Error("Free plan not found. Run database migrations/seed.");
+    throw new BillingError(
+      "Free plan is not configured. Run `pnpm exec prisma db seed` and try again.",
+      503,
+      "PLAN_NOT_CONFIGURED"
+    );
   }
 
   const now = new Date();
