@@ -4,7 +4,7 @@ export function PersonalProfileSection() {
   const { personalProfile } = settingsContent;
 
   return (
-    <section className="rounded-2xl border border-neutral-100 bg-surface p-5 shadow-sm lg:p-6">
+    <section className="rounded-2xl border border-border bg-surface p-5 shadow-sm lg:p-6">
       <div className="mb-5 flex items-center gap-2">
         <span className="text-label-sm font-semibold tracking-wider text-primary-500 uppercase">
           {personalProfile.label}

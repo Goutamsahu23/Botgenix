@@ -74,7 +74,7 @@ export function SettingsPage() {
         <SettingsIntroSection />
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)] lg:gap-8">
-          <section className="rounded-2xl border border-neutral-100 bg-surface p-5 shadow-sm lg:p-6">
+          <section className="rounded-2xl border border-border bg-surface p-5 shadow-sm lg:p-6">
             <p className="text-label-sm font-semibold tracking-wider text-primary-500 uppercase">
               Personal profile
             </p>
@@ -94,7 +94,7 @@ export function SettingsPage() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
-          <section className="rounded-2xl border border-neutral-100 bg-surface p-5 shadow-sm lg:p-6">
+          <section className="rounded-2xl border border-border bg-surface p-5 shadow-sm lg:p-6">
             <p className="text-label-sm font-semibold tracking-wider text-neutral-400 uppercase">
               Organization
             </p>

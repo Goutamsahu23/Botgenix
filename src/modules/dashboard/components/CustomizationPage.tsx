@@ -113,7 +113,7 @@ export function CustomizationPage() {
           </p>
         ) : null}
         <div className="grid flex-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
-          <section className="space-y-5 rounded-2xl border border-neutral-100 bg-surface p-5 shadow-sm lg:p-6">
+          <section className="space-y-5 rounded-2xl border border-border bg-surface p-5 shadow-sm lg:p-6">
             <h2 className="font-headline text-title-md text-neutral-900">
               Bot settings
             </h2>
@@ -196,7 +196,7 @@ export function CustomizationPage() {
             <p className="text-label-sm font-semibold tracking-wider text-neutral-500 uppercase">
               Live widget
             </p>
-            <div className="h-[420px] overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+            <div className="h-[420px] overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
               <WidgetChat
                 key={`${selectedBot.id}-${previewKey}`}
                 botId={selectedBot.id}

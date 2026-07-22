@@ -357,10 +357,12 @@
 }
 
 .auth-brand {
-  display: inline-flex;
+  display: flex;
+  width: max-content;
+  max-width: 100%;
   align-items: center;
   gap: 10px;
-  margin-bottom: 28px;
+  margin-bottom: 20px;
   color: var(--auth-ink);
   text-decoration: none;
 }
@@ -390,6 +392,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  margin-top: 4px;
   padding: 6px 10px;
   border: 1px solid #dce4fd;
   border-radius: 999px;

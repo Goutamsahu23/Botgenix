@@ -217,7 +217,7 @@ export function DeployPage() {
 }
 
 function Card({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
-  return <section className="rounded-2xl border border-neutral-100 bg-surface p-5 shadow-sm lg:p-6"><h2 className="font-headline text-title-md text-neutral-900">{title}</h2><p className="mt-1 text-body-sm text-neutral-500">{description}</p>{children}</section>;
+  return <section className="rounded-2xl border border-border bg-surface p-5 shadow-sm lg:p-6"><h2 className="font-headline text-title-md text-neutral-900">{title}</h2><p className="mt-1 text-body-sm text-neutral-500">{description}</p>{children}</section>;
 }
 
 function State({ children }: { children: React.ReactNode }) {

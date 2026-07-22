@@ -18,7 +18,7 @@ export function PreferencesSection() {
   const darkMode = resolvedTheme === "dark";
 
   return (
-    <section className="rounded-2xl border border-neutral-100 bg-surface p-5 shadow-sm lg:p-6">
+    <section className="rounded-2xl border border-border bg-surface p-5 shadow-sm lg:p-6">
       <div className="mb-5 flex items-center gap-2">
         <div className="flex size-8 items-center justify-center rounded-lg bg-neutral-100 text-neutral-500">
           <SlidersIcon className="size-4" />

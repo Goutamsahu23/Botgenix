@@ -6,6 +6,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { useOrg } from "@/components/providers/OrgProvider";
 import { billingApi } from "@/lib/api";
 import type { Plan } from "@/lib/api/types";
+import { openRazorpayCheckout } from "@/lib/payments/razorpay";
 import { QuestionsCtaSection } from "./QuestionsCtaSection";
 
 const fallbackPlans: Plan[] = [
@@ -47,8 +48,49 @@ export function PricingPlansSection() {
     setError("");
     try {
       const result = await billingApi.checkout(plan.id, currentOrgId);
-      if (result.url) window.location.assign(result.url);
-      else throw new Error("Checkout is unavailable.");
+      if (!result.keyId || !result.orderId) {
+        throw new Error("Checkout is unavailable.");
+      }
+
+      await openRazorpayCheckout({
+        key: result.keyId,
+        amount: result.amount,
+        currency: result.currency,
+        name: "Botgenix",
+        description: `${result.planName} plan`,
+        order_id: result.orderId,
+        prefill: {
+          email: user.email,
+          name: user.name,
+        },
+        theme: { color: "#4361EE" },
+        handler: (response) => {
+          void (async () => {
+            try {
+              await billingApi.verifyPayment(
+                {
+                  planId: result.planId,
+                  razorpayOrderId: response.razorpay_order_id,
+                  razorpayPaymentId: response.razorpay_payment_id,
+                  razorpaySignature: response.razorpay_signature,
+                },
+                currentOrgId,
+              );
+              window.location.assign("/dashboard/settings/billing?checkout=success");
+            } catch (reason) {
+              setError(
+                reason instanceof Error
+                  ? reason.message
+                  : "Payment received but verification failed.",
+              );
+              setWorking("");
+            }
+          })();
+        },
+        modal: {
+          ondismiss: () => setWorking(""),
+        },
+      });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to start checkout.");
       setWorking("");
@@ -93,7 +135,7 @@ export function PricingPlansSection() {
                     <Link href="/signup" className="btn btn-secondary mt-8 w-full py-3 text-center">Get started free</Link>
                   ) : (
                     <button className={`btn mt-8 w-full py-3 ${highlighted ? "btn-primary" : "btn-secondary"}`} disabled={working === plan.id} onClick={() => void startCheckout(plan)}>
-                      {working === plan.id ? "Redirecting…" : user && currentOrgId ? `Choose ${plan.name}` : "Get started"}
+                      {working === plan.id ? "Opening Razorpay…" : user && currentOrgId ? `Choose ${plan.name}` : "Get started"}
                     </button>
                   )}
                 </article>

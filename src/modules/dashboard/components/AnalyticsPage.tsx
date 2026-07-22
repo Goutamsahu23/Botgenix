@@ -120,19 +120,27 @@ export function AnalyticsPage() {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
-        <section className="rounded-2xl border border-neutral-100 bg-surface p-5 shadow-sm lg:p-6">
+        <section className="rounded-2xl border border-border bg-surface p-5 shadow-sm lg:p-6">
           <h2 className="font-headline text-title-md text-neutral-900">Daily messages</h2>
           <p className="text-body-sm text-neutral-500">Message volume for the selected period</p>
           {usage?.messages.length ? (
-            <div className="mt-6 flex h-56 items-end gap-1.5" aria-label="Daily message usage chart">
+            <div
+              className="mt-6 flex h-56 items-stretch gap-1.5"
+              aria-label="Daily message usage chart"
+            >
               {usage.messages.map((item) => (
-                <div key={item.date} className="group flex min-w-0 flex-1 flex-col items-center justify-end">
-                  <span className="mb-1 hidden text-label-sm text-neutral-500 group-hover:block">
+                <div
+                  key={item.date}
+                  className="group relative flex min-w-0 flex-1 flex-col justify-end"
+                >
+                  <span className="pointer-events-none absolute -top-5 left-1/2 z-10 hidden -translate-x-1/2 rounded bg-neutral-900 px-1.5 py-0.5 text-label-sm whitespace-nowrap text-neutral-50 group-hover:block">
                     {item.count}
                   </span>
                   <div
                     className="w-full rounded-t bg-primary-400 transition-colors hover:bg-primary-500"
-                    style={{ height: `${Math.max(3, (item.count / maxMessages) * 100)}%` }}
+                    style={{
+                      height: `${Math.max(4, (item.count / maxMessages) * 100)}%`,
+                    }}
                     title={`${item.date}: ${item.count} messages`}
                   />
                 </div>
@@ -143,7 +151,7 @@ export function AnalyticsPage() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-neutral-100 bg-surface p-5 shadow-sm lg:p-6">
+        <section className="rounded-2xl border border-border bg-surface p-5 shadow-sm lg:p-6">
           <h2 className="font-headline text-title-md text-neutral-900">Feedback</h2>
           <p className="text-body-sm text-neutral-500">Direct response ratings</p>
           <div className="mt-7 text-center">
@@ -189,7 +197,7 @@ export function AnalyticsPage() {
 
 function Metric({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-2xl border border-neutral-100 bg-surface p-5 shadow-sm">
+    <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
       <p className="text-label-sm font-semibold tracking-wider text-neutral-400 uppercase">{label}</p>
       <p className="mt-2 font-headline text-headline-sm text-neutral-900">{formatNumber(value)}</p>
     </div>
@@ -199,7 +207,7 @@ function Metric({ label, value }: { label: string; value: number }) {
 function QueryList({ title, empty, children }: { title: string; empty: string; children: React.ReactNode }) {
   const hasChildren = Array.isArray(children) ? children.length > 0 : Boolean(children);
   return (
-    <section className="rounded-2xl border border-neutral-100 bg-surface p-5 shadow-sm lg:p-6">
+    <section className="rounded-2xl border border-border bg-surface p-5 shadow-sm lg:p-6">
       <h2 className="font-headline text-title-md text-neutral-900">{title}</h2>
       {hasChildren ? <ul className="mt-3 divide-y divide-neutral-100">{children}</ul> : <Empty message={empty} />}
     </section>

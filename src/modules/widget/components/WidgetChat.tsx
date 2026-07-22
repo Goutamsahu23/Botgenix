@@ -31,9 +31,18 @@ export function WidgetChat({
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [inIframe, setInIframe] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const theme = config?.themeColor ?? "#4361EE";
+
+  useEffect(() => {
+    setInIframe(window.self !== window.top);
+  }, []);
+
+  const closeWidget = useCallback(() => {
+    window.parent.postMessage({ type: "botgenix:close" }, parentOrigin || "*");
+  }, [parentOrigin]);
 
   const bootstrap = useCallback(async () => {
     setLoading(true);
@@ -154,8 +163,8 @@ export function WidgetChat({
   const shellClass = useMemo(
     () =>
       embedded
-        ? "flex h-full min-h-0 w-full flex-col overflow-hidden bg-white"
-        : "mx-auto flex h-[min(720px,100dvh)] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-xl",
+        ? "flex h-full min-h-0 w-full flex-col overflow-hidden bg-surface"
+        : "mx-auto flex h-[min(720px,100dvh)] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-border bg-surface shadow-xl",
     [embedded],
   );
 
@@ -189,13 +198,36 @@ export function WidgetChat({
         className="flex shrink-0 items-center gap-3 px-4 py-3 text-white"
         style={{ backgroundColor: theme }}
       >
-        <div className="flex size-9 items-center justify-center rounded-full bg-white/20 text-sm font-bold">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/20 text-sm font-bold">
           {(config?.name ?? "B").slice(0, 1).toUpperCase()}
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{config?.name}</p>
           <p className="text-xs text-white/80">Powered by Botgenix</p>
         </div>
+        {inIframe ? (
+          <button
+            type="button"
+            onClick={closeWidget}
+            aria-label="Close chat"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M6 6l12 12M18 6L6 18"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+        ) : null}
       </header>
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-neutral-50 px-4 py-4">
@@ -208,7 +240,7 @@ export function WidgetChat({
               className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
                 message.role === "user"
                   ? "text-white"
-                  : "border border-neutral-200 bg-white text-neutral-800"
+                  : "border border-border bg-surface text-neutral-800"
               }`}
               style={
                 message.role === "user" ? { backgroundColor: theme } : undefined
@@ -222,20 +254,20 @@ export function WidgetChat({
       </div>
 
       {error ? (
-        <div className="border-t border-red-100 bg-red-50 px-4 py-2 text-xs text-red-700">
+        <div className="shrink-0 border-t border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
           {error}
         </div>
       ) : null}
 
       <form
         onSubmit={onSend}
-        className="flex shrink-0 gap-2 border-t border-neutral-200 bg-white p-3"
+        className="mt-auto flex shrink-0 gap-2 border-t border-border bg-surface p-3"
       >
         <input
           value={input}
           onChange={(event) => setInput(event.target.value)}
           placeholder="Ask a question..."
-          className="flex-1 rounded-full border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm outline-none focus:border-neutral-400"
+          className="flex-1 rounded-full border border-border bg-background px-4 py-2.5 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-primary-400"
           disabled={sending}
         />
         <button

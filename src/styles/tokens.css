@@ -132,8 +132,8 @@
      while neutral-900 remains the strongest text in both themes. */
   --neutral-50: #080d18;
   --neutral-100: #111827;
-  --neutral-200: #1f2937;
-  --neutral-300: #334155;
+  --neutral-200: #2d3a4f;
+  --neutral-300: #40506a;
   --neutral-400: #64748b;
   --neutral-500: #94a3b8;
   --neutral-600: #cbd5e1;
@@ -161,8 +161,8 @@
 
   --background: #080d18;
   --foreground: #f8fafc;
-  --surface: #0f172a;
-  --border: #1f2937;
+  --surface: #121a2b;
+  --border: #3b4a63;
   --muted: #94a3b8;
 
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.25);
