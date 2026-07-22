@@ -1,15 +1,18 @@
 import crypto from "crypto";
 
-import { generateUploadUrl, uploadObject } from "@/services/storage/s3.service";
 import { documentQueue } from "@/jobs/document-processing/documentProcessing.queue";
 import { recordStorageUsage } from "@/services/usage/usage.service";
 import { assertCanUploadDocument } from "@/services/limits/limit.service";
+import {
+  deleteObject,
+  uploadPdfObject,
+} from "@/services/storage/cloudinary.service";
 import { ConflictError, NotFoundError, ValidationError } from "@/errors";
 import { createModuleLogger } from "@/utils/logger";
 
 import {
-  buildDocumentS3Key,
-  buildPublicS3Url,
+  buildDocumentPublicId,
+  extractCloudinaryPublicId,
 } from "./documents.constants";
 import {
   createDocumentRepo,
@@ -23,15 +26,9 @@ const log = createModuleLogger("documents");
 
 const MAX_PDF_BYTES = 25 * 1024 * 1024;
 
-const extractFileKey = (fileUrl: string) => {
-  const marker = ".amazonaws.com/";
-  const index = fileUrl.indexOf(marker);
-  if (index === -1) return null;
-  return decodeURIComponent(fileUrl.slice(index + marker.length).split("?")[0] ?? "");
-};
-
 const sanitizeFileName = (fileName: string) => {
-  const base = fileName.replace(/\\/g, "/").split("/").pop()?.trim() || "document.pdf";
+  const base =
+    fileName.replace(/\\/g, "/").split("/").pop()?.trim() || "document.pdf";
   return base.replace(/[^\w.\- ()[\]]+/g, "_").slice(0, 180) || "document.pdf";
 };
 
@@ -53,18 +50,15 @@ export const uploadDocumentDirect = async (
 
   const safeName = sanitizeFileName(fileName);
   const fileId = crypto.randomUUID();
-  const fileKey = buildDocumentS3Key(organizationId, safeName, fileId);
-  const bucket = process.env.AWS_BUCKET_NAME!;
-  const region = process.env.AWS_REGION!;
-  const fileUrl = buildPublicS3Url(bucket, region, fileKey);
+  const publicId = buildDocumentPublicId(organizationId, safeName, fileId);
 
-  await uploadObject(fileKey, fileBuffer, "application/pdf");
+  const uploaded = await uploadPdfObject(publicId, fileBuffer);
 
   const document = await createDocumentRepo({
     organizationId,
     botId,
     fileName: safeName,
-    fileUrl,
+    fileUrl: uploaded.secureUrl,
     fileSizeBytes: fileBuffer.length,
     status: "PENDING",
   });
@@ -77,7 +71,7 @@ export const uploadDocumentDirect = async (
 
   const job = await documentQueue.add("process-document", {
     documentId: document.id,
-    fileKey,
+    fileKey: uploaded.publicId,
   });
 
   log.info(
@@ -87,9 +81,10 @@ export const uploadDocumentDirect = async (
       documentId: document.id,
       fileName: safeName,
       fileSizeBytes: fileBuffer.length,
+      publicId: uploaded.publicId,
       jobId: job.id,
     },
-    "Document uploaded and queued for processing"
+    "Document uploaded to Cloudinary and queued for processing"
   );
 
   return {
@@ -101,65 +96,22 @@ export const uploadDocumentDirect = async (
 };
 
 export const generateDocumentUpload = async (
-  organizationId: string,
-  botId: string,
-  fileName: string,
-  contentType: string,
-  fileSizeBytes?: number
+  _organizationId?: string,
+  _botId?: string,
+  _fileName?: string,
+  _contentType?: string,
+  _fileSizeBytes?: number
 ) => {
-  await assertCanUploadDocument(organizationId, fileSizeBytes ?? 0);
-
-  const fileId = crypto.randomUUID();
-  const fileKey = buildDocumentS3Key(organizationId, fileName, fileId);
-  const uploadUrl = await generateUploadUrl(fileKey, contentType);
-
-  const bucket = process.env.AWS_BUCKET_NAME!;
-  const region = process.env.AWS_REGION!;
-  const fileUrl = buildPublicS3Url(bucket, region, fileKey);
-
-  const document = await createDocumentRepo({
-    organizationId,
-    botId,
-    fileName,
-    fileUrl,
-    fileSizeBytes,
-    status: "PENDING",
-  });
-
-  if (fileSizeBytes && fileSizeBytes > 0) {
-    await recordStorageUsage({
-      organizationId,
-      botId,
-      bytes: fileSizeBytes,
-    });
-  }
-
-  log.info(
-    {
-      organizationId,
-      botId,
-      documentId: document.id,
-      fileName,
-      fileSizeBytes,
-    },
-    "Document upload URL generated"
+  throw new ValidationError(
+    "Presigned uploads are no longer supported. Use POST /api/v1/documents/upload."
   );
-
-  return {
-    uploadUrl,
-    document,
-    fileKey,
-  };
 };
 
 export const confirmDocumentUpload = async (
   organizationId: string,
   documentId: string
 ) => {
-  const document = await findDocumentByIdRepo(
-    organizationId,
-    documentId
-  );
+  const document = await findDocumentByIdRepo(organizationId, documentId);
 
   if (!document) {
     throw new NotFoundError("document");
@@ -171,7 +123,9 @@ export const confirmDocumentUpload = async (
     );
   }
 
-  const fileKey = extractFileKey(document.fileUrl);
+  const fileKey =
+    extractCloudinaryPublicId(document.fileUrl) ??
+    document.fileUrl;
 
   if (!fileKey) {
     throw new ValidationError("The document file URL is invalid.");
@@ -230,6 +184,11 @@ export const deleteDocument = async (
   const document = await findDocumentByIdRepo(organizationId, documentId);
   if (!document) {
     throw new NotFoundError("document");
+  }
+
+  const publicId = extractCloudinaryPublicId(document.fileUrl);
+  if (publicId) {
+    await deleteObject(publicId);
   }
 
   await deleteDocumentRepo(organizationId, documentId);

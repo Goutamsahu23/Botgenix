@@ -35,7 +35,7 @@ export const ensureOrgIndex = async (organizationId: string) => {
 
   const index = meilisearch.index(indexName);
 
-  const filterable = await index.getFilterableAttributes();
+  const filterable = (await index.getFilterableAttributes()) ?? [];
   const required = ["botId", "organizationId", "documentId"] as const;
   const missing = required.filter((attr) => !filterable.includes(attr));
 

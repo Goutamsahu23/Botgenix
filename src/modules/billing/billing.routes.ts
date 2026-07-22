@@ -9,6 +9,7 @@ import {
   createPortalController,
   getSubscriptionController,
   listPlansController,
+  verifyPaymentController,
 } from "./billing.controller";
 
 const router = Router();
@@ -24,6 +25,12 @@ router.post(
   "/checkout",
   requireRole("OWNER", "ADMIN"),
   createCheckoutController
+);
+
+router.post(
+  "/verify-payment",
+  requireRole("OWNER", "ADMIN"),
+  verifyPaymentController
 );
 
 router.post(

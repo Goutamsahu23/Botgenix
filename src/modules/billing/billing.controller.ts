@@ -9,8 +9,9 @@ import {
   getSubscriptionSummary,
   handleStripeWebhook,
   listPlans,
+  verifyCheckoutPayment,
 } from "./billing.service";
-import { checkoutSchema } from "./billing.schema";
+import { checkoutSchema, verifyPaymentSchema } from "./billing.schema";
 
 export const listPlansController = async (_req: Request, res: Response) => {
   try {
@@ -54,6 +55,21 @@ export const createCheckoutController = async (
   }
 };
 
+export const verifyPaymentController = async (req: Request, res: Response) => {
+  try {
+    const body = verifyPaymentSchema.parse(req.body);
+    const data = await verifyCheckoutPayment(req.ctx!.org.id, body);
+
+    return res.json({
+      success: true,
+      data: serializeBigInt(data),
+      message: "Payment verified. Your plan is now active.",
+    });
+  } catch (error) {
+    return sendErrorResponse(res, error);
+  }
+};
+
 export const createPortalController = async (req: Request, res: Response) => {
   try {
     const data = await createPortalSession(req.ctx!.org.id);
@@ -66,13 +82,7 @@ export const createPortalController = async (req: Request, res: Response) => {
 
 export const stripeWebhookController = async (req: Request, res: Response) => {
   try {
-    const signature = req.headers["stripe-signature"];
-
-    const result = await handleStripeWebhook(
-      req.body as Buffer,
-      typeof signature === "string" ? signature : undefined
-    );
-
+    const result = await handleStripeWebhook();
     return res.json(result);
   } catch (error) {
     return sendErrorResponse(res, error);

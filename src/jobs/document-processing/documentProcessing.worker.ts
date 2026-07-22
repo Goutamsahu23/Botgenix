@@ -4,7 +4,7 @@ import { Worker } from "bullmq";
 
 import { redisConnection } from "@/config/redis";
 import { prisma } from "@/config/database";
-import { downloadObject } from "@/services/storage/s3.service";
+import { downloadObject } from "@/services/storage/cloudinary.service";
 import { indexDocumentChunks } from "@/services/search/org-index.service";
 import { createModuleLogger } from "@/utils/logger";
 

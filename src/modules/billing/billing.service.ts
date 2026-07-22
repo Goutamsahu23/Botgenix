@@ -1,27 +1,20 @@
-import { getAppUrl } from "@/config/stripe";
+import crypto from "crypto";
+
+import { getAppUrl, getRazorpayKeyId, isRazorpayEnabled, razorpay } from "@/config/razorpay";
 import { BillingError } from "@/errors";
 import { getOrgLimitsAndUsage } from "@/services/limits/limit.service";
 import { createModuleLogger } from "@/utils/logger";
 
 import {
-  BILLING_CANCEL_PATH,
   BILLING_PORTAL_RETURN_PATH,
-  BILLING_SUCCESS_PATH,
 } from "./billing.constants";
 import {
   assignFreePlanToOrganizationRepo,
-  findOrganizationByStripeCustomerIdRepo,
   findPlanByIdRepo,
   getOrganizationBillingRepo,
   listActivePlansRepo,
+  upsertSubscriptionRepo,
 } from "./billing.repository";
-import type { StripeCheckoutSession, StripeInvoice } from "./billing.types";
-import {
-  ensureStripe,
-  getOrCreateStripeCustomer,
-  normalizeStripeSubscription,
-  syncStripeSubscription,
-} from "./billing.utils";
 
 const log = createModuleLogger("billing");
 
@@ -55,12 +48,25 @@ export const assignFreePlanToOrganization = async (organizationId: string) => {
   return assignFreePlanToOrganizationRepo(organizationId);
 };
 
+const ensureRazorpay = () => {
+  if (!isRazorpayEnabled() || !razorpay) {
+    throw new BillingError(
+      "Razorpay is not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.",
+      503,
+      "BILLING_NOT_CONFIGURED"
+    );
+  }
+
+  return razorpay;
+};
+
 export const createCheckoutSession = async (
   organizationId: string,
   planId: string,
   customerEmail?: string
 ) => {
-  const client = ensureStripe();
+  const client = ensureRazorpay();
+  const keyId = getRazorpayKeyId();
   const plan = await findPlanByIdRepo(planId);
 
   if (!plan) {
@@ -71,36 +77,23 @@ export const createCheckoutSession = async (
     throw new BillingError("The free plan does not require checkout.");
   }
 
-  if (!plan.stripePriceId) {
-    throw new BillingError(
-      "This plan is not linked to Stripe yet. Set stripePriceId first.",
-      503,
-      "PLAN_NOT_CONFIGURED"
-    );
+  const amount = Math.round(Number(plan.price) * 100);
+  if (amount < 100) {
+    throw new BillingError("Plan price is too low for checkout.");
   }
 
-  const customerId = await getOrCreateStripeCustomer(
-    organizationId,
-    customerEmail
-  );
+  // Razorpay test accounts are INR-first.
+  const currency = "INR";
 
-  const appUrl = getAppUrl();
-
-  const session = await client.checkout.sessions.create({
-    mode: "subscription",
-    customer: customerId,
-    line_items: [{ price: plan.stripePriceId, quantity: 1 }],
-    success_url: `${appUrl}${BILLING_SUCCESS_PATH}?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${appUrl}${BILLING_CANCEL_PATH}`,
-    metadata: {
+  const order = await client.orders.create({
+    amount,
+    currency,
+    receipt: `bgx_${organizationId.slice(-8)}_${Date.now()}`.slice(0, 40),
+    notes: {
       organizationId,
       planId: plan.id,
-    },
-    subscription_data: {
-      metadata: {
-        organizationId,
-        planId: plan.id,
-      },
+      planSlug: plan.slug,
+      customerEmail: customerEmail ?? "",
     },
   });
 
@@ -108,110 +101,118 @@ export const createCheckoutSession = async (
     {
       organizationId,
       planId: plan.id,
-      sessionId: session.id,
+      orderId: order.id,
+      amount,
+      currency,
     },
-    "Stripe checkout session created"
+    "Razorpay order created"
   );
 
-  return { url: session.url, sessionId: session.id };
+  return {
+    keyId,
+    orderId: order.id,
+    amount: Number(order.amount),
+    currency: order.currency,
+    planId: plan.id,
+    planName: plan.name,
+    // Kept for older clients that expect a redirect URL.
+    url: null as string | null,
+    sessionId: order.id,
+  };
+};
+
+export const verifyCheckoutPayment = async (
+  organizationId: string,
+  input: {
+    planId: string;
+    razorpayOrderId: string;
+    razorpayPaymentId: string;
+    razorpaySignature: string;
+  }
+) => {
+  ensureRazorpay();
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+
+  if (!keySecret) {
+    throw new BillingError(
+      "Razorpay is not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.",
+      503,
+      "BILLING_NOT_CONFIGURED"
+    );
+  }
+
+  const plan = await findPlanByIdRepo(input.planId);
+  if (!plan || plan.price <= 0) {
+    throw new BillingError("The selected plan was not found.", 404, "PLAN_NOT_FOUND");
+  }
+
+  const payload = `${input.razorpayOrderId}|${input.razorpayPaymentId}`;
+  const expected = crypto
+    .createHmac("sha256", keySecret)
+    .update(payload)
+    .digest("hex");
+
+  if (expected !== input.razorpaySignature) {
+    throw new BillingError(
+      "Payment signature verification failed.",
+      400,
+      "PAYMENT_VERIFICATION_FAILED"
+    );
+  }
+
+  const now = new Date();
+  const periodEnd = new Date(now);
+  periodEnd.setUTCMonth(periodEnd.getUTCMonth() + 1);
+
+  const subscription = await upsertSubscriptionRepo({
+    organizationId,
+    planId: plan.id,
+    status: "ACTIVE",
+    stripeSubscriptionId: input.razorpayPaymentId,
+    stripePriceId: plan.stripePriceId ?? plan.id,
+    currentPeriodStart: now,
+    currentPeriodEnd: periodEnd,
+    cancelAtPeriodEnd: false,
+  });
+
+  log.info(
+    {
+      organizationId,
+      planId: plan.id,
+      paymentId: input.razorpayPaymentId,
+      orderId: input.razorpayOrderId,
+    },
+    "Razorpay payment verified and subscription activated"
+  );
+
+  return { subscription, plan };
 };
 
 export const createPortalSession = async (organizationId: string) => {
-  const client = ensureStripe();
   const org = await getOrganizationBillingRepo(organizationId);
+  const subscription = org?.subscriptions[0];
 
-  if (!org?.stripeCustomerId) {
+  if (!subscription?.stripeSubscriptionId) {
     throw new BillingError(
-      "No Stripe customer found. Complete checkout before opening the billing portal.",
+      "No paid subscription found for this organization.",
       404,
       "CUSTOMER_NOT_FOUND"
     );
   }
 
-  const session = await client.billingPortal.sessions.create({
-    customer: org.stripeCustomerId,
-    return_url: `${getAppUrl()}${BILLING_PORTAL_RETURN_PATH}`,
-  });
+  // Razorpay does not provide a Stripe-style customer portal URL.
+  // Send the user back to the in-app billing page to manage their plan.
+  const url = `${getAppUrl()}${BILLING_PORTAL_RETURN_PATH}`;
 
-  log.info({ organizationId }, "Stripe billing portal session created");
+  log.info({ organizationId }, "Billing portal redirect prepared");
 
-  return { url: session.url };
+  return { url };
 };
 
-export const handleStripeWebhook = async (
-  payload: Buffer,
-  signature: string | undefined
-) => {
-  const client = ensureStripe();
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
-
-  if (!webhookSecret) {
-    throw new BillingError(
-      "Stripe webhook secret is not configured.",
-      503,
-      "WEBHOOK_NOT_CONFIGURED"
-    );
-  }
-
-  if (!signature) {
-    throw new BillingError(
-      "Missing Stripe signature header.",
-      400,
-      "WEBHOOK_SIGNATURE_MISSING"
-    );
-  }
-
-  const event = client.webhooks.constructEvent(
-    payload,
-    signature,
-    webhookSecret
+export const handleStripeWebhook = async () => {
+  throw new BillingError(
+    "Stripe webhooks are disabled. Botgenix billing now uses Razorpay.",
+    410,
+    "STRIPE_DISABLED"
   );
-
-  log.info({ eventType: event.type, eventId: event.id }, "Stripe webhook received");
-
-  switch (event.type) {
-    case "checkout.session.completed": {
-      const session = event.data.object as StripeCheckoutSession;
-
-      if (session.mode === "subscription" && session.subscription) {
-        const subscription = normalizeStripeSubscription(
-          await client.subscriptions.retrieve(session.subscription)
-        );
-
-        await syncStripeSubscription(
-          subscription,
-          session.metadata?.organizationId
-        );
-      }
-
-      break;
-    }
-
-    case "customer.subscription.updated":
-    case "customer.subscription.deleted": {
-      const subscription = normalizeStripeSubscription(event.data.object);
-      await syncStripeSubscription(subscription);
-      break;
-    }
-
-    case "invoice.payment_failed": {
-      const invoice = event.data.object as StripeInvoice;
-      const customerId = invoice.customer as string;
-      const org = await findOrganizationByStripeCustomerIdRepo(customerId);
-
-      if (org && invoice.subscription) {
-        const subscription = normalizeStripeSubscription(
-          await client.subscriptions.retrieve(invoice.subscription)
-        );
-        await syncStripeSubscription(subscription, org.id);
-      }
-
-      break;
-    }
-
-    default:
-      break;
-  }
-
-  return { received: true, type: event.type };
 };
