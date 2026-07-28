@@ -1,0 +1,1175 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "name": "Botgenix API",
+    "description": "Collection for all Botgenix backend routes.\n\n## Setup\n1. Import `botgenix-api.postman_environment.json`.\n2. Start API: `pnpm dev` and worker: `pnpm worker` (documents + Meilisearch).\n3. **Auth → Register** (or Login) — cookie `token`.\n4. **Organizations → Create Org** — saves `orgId`.\n5. **Bots → Create Bot** — saves `botId`.\n6. **API Keys → Create API Key** — saves `rawApiKey` (shown once) and `apiKeyId`.\n7. **Documents** — generate URL → PUT file to `uploadUrl` in Postman or curl → **Confirm Upload**.\n8. **Chat → Send Message** — header `x-api-key` only (no cookie / no `x-org-id`).\n\n## Auth\nDashboard routes: cookie + `x-org-id: {{orgId}}`.\nChat: `x-api-key: {{rawApiKey}}` only.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8000" },
+    { "key": "orgId", "value": "" },
+    { "key": "botId", "value": "" },
+    { "key": "apiKeyId", "value": "" },
+    { "key": "rawApiKey", "value": "" },
+    { "key": "documentId", "value": "" },
+    { "key": "uploadUrl", "value": "" },
+    { "key": "fileKey", "value": "" },
+    { "key": "chatQuestion", "value": "What is the hostel fee?" },
+    { "key": "followUpQuestion", "value": "What about security deposit?" },
+    { "key": "conversationId", "value": "" },
+    { "key": "messageId", "value": "" },
+    { "key": "userEmail", "value": "test@example.com" },
+    { "key": "userPassword", "value": "password123" },
+    { "key": "orgName", "value": "Acme Corp" },
+    { "key": "userId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('API running', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "DB Test",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/db-test"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test User\",\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/register"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "if (json.user && json.user.id) {",
+                  "    pm.collectionVariables.set('userId', json.user.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Login success', () => pm.expect(json.success).to.eql(true));",
+                  "if (json.user && json.user.id) {",
+                  "    pm.collectionVariables.set('userId', json.user.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('User returned', () => {",
+                  "    pm.expect(pm.response.json().user).to.be.an('object');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Org Context",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/org-context"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "if (json.ctx && json.ctx.org && json.ctx.org.id) {",
+                  "    pm.collectionVariables.set('orgId', json.ctx.org.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin Only",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/admin-only"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Organizations",
+      "item": [
+        {
+          "name": "Create Org",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{orgName}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/organizations/create-org"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Org created', () => pm.expect(json.success).to.eql(true));",
+                  "if (json.data && json.data.id) {",
+                  "    pm.collectionVariables.set('orgId', json.data.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Current Org",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "url": "{{baseUrl}}/api/v1/organizations/current"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.id) {",
+                  "    pm.collectionVariables.set('orgId', json.data.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Current Org",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Acme Corporation\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/organizations/current"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Members",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "url": "{{baseUrl}}/api/v1/organizations/members"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bots",
+      "item": [
+        {
+          "name": "Create Bot",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Support Bot\",\n  \"description\": \"Customer support assistant\",\n  \"welcomeMessage\": \"Hi! How can I help you?\",\n  \"themeColor\": \"#4F46E5\",\n  \"allowedDomains\": [\"example.com\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/bots"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.id) {",
+                  "    pm.collectionVariables.set('botId', json.data.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Bots",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "url": "{{baseUrl}}/api/v1/bots"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.length > 0 && !pm.collectionVariables.get('botId')) {",
+                  "    pm.collectionVariables.set('botId', json.data[0].id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Bot by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "url": "{{baseUrl}}/api/v1/bots/{{botId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Bot",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Support Bot v2\",\n  \"welcomeMessage\": \"Hello! Ask me anything.\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/bots/{{botId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Bot",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "url": "{{baseUrl}}/api/v1/bots/{{botId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "API Keys",
+      "item": [
+        {
+          "name": "Create API Key",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Production Key\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/bots/{{botId}}/api-keys"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.apiKey && json.data.apiKey.id) {",
+                  "    pm.collectionVariables.set('apiKeyId', json.data.apiKey.id);",
+                  "}",
+                  "if (json.data && json.data.rawKey) {",
+                  "    pm.collectionVariables.set('rawApiKey', json.data.rawKey);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "List API Keys",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "url": "{{baseUrl}}/api/v1/bots/{{botId}}/api-keys"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.length > 0 && !pm.collectionVariables.get('apiKeyId')) {",
+                  "    pm.collectionVariables.set('apiKeyId', json.data[0].id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete API Key",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "url": "{{baseUrl}}/api/v1/api-keys/{{apiKeyId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Documents",
+      "item": [
+        {
+          "name": "Generate Upload URL",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fileName\": \"sample.pdf\",\n  \"contentType\": \"application/pdf\",\n  \"botId\": \"{{botId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/documents/generate-upload-url"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.uploadUrl) {",
+                  "    pm.collectionVariables.set('uploadUrl', json.data.uploadUrl);",
+                  "}",
+                  "if (json.data && json.data.document && json.data.document.id) {",
+                  "    pm.collectionVariables.set('documentId', json.data.document.id);",
+                  "}",
+                  "if (json.data && json.data.fileKey) {",
+                  "    pm.collectionVariables.set('fileKey', json.data.fileKey);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm Upload",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "url": "{{baseUrl}}/api/v1/documents/{{documentId}}/confirm-upload",
+            "description": "Run after PUTting the PDF to {{uploadUrl}}. Requires `pnpm worker` for indexing."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Queued for processing', () => pm.expect(json.success).to.eql(true));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Documents by Bot",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "url": "{{baseUrl}}/api/v1/documents/bots/{{botId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.length > 0 && !pm.collectionVariables.get('documentId')) {",
+                  "    pm.collectionVariables.set('documentId', json.data[0].id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Chat",
+      "description": "Public widget API. Flow: Create Session → Send Message → Get History → Feedback. Uses x-api-key only.",
+      "item": [
+        {
+          "name": "Create Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-api-key", "value": "{{rawApiKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"visitorId\": \"visitor-demo-001\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/chat/session"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.id) {",
+                  "    pm.collectionVariables.set('conversationId', json.data.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-api-key", "value": "{{rawApiKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"{{chatQuestion}}\",\n  \"conversationId\": \"{{conversationId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/chat/message"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Has answer', () => {",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.data.answer).to.be.a('string');",
+                  "});",
+                  "if (json.data && json.data.messageId) {",
+                  "    pm.collectionVariables.set('messageId', json.data.messageId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send Follow-up Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-api-key", "value": "{{rawApiKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"{{followUpQuestion}}\",\n  \"conversationId\": \"{{conversationId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/chat/message",
+            "description": "Run after Send Message. Uses saved conversationId for contextual follow-ups."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.messageId) {",
+                  "    pm.collectionVariables.set('messageId', json.data.messageId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stream Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-api-key", "value": "{{rawApiKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"{{chatQuestion}}\",\n  \"conversationId\": \"{{conversationId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/chat/message/stream",
+            "description": "SSE stream. Response lines: data: {\"type\":\"token\",\"content\":\"...\"} then data: {\"type\":\"done\",...}"
+          }
+        },
+        {
+          "name": "Get History",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "{{rawApiKey}}" }
+            ],
+            "url": "{{baseUrl}}/api/v1/chat/history/{{conversationId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Has messages', () => pm.expect(json.data.messages).to.be.an('array'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit Feedback",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-api-key", "value": "{{rawApiKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"messageId\": \"{{messageId}}\",\n  \"rating\": \"THUMBS_UP\",\n  \"comment\": \"Helpful answer\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/chat/feedback"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send Message (missing API key — 401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"Hello\",\n  \"conversationId\": \"{{conversationId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/chat/message"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Analytics",
+      "description": "Dashboard analytics. Requires auth cookie + x-org-id (OWNER/ADMIN).",
+      "item": [
+        {
+          "name": "Overview",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-org-id", "value": "{{orgId}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/analytics/overview?days=30&botId={{botId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "analytics", "overview"],
+              "query": [
+                { "key": "days", "value": "30" },
+                { "key": "botId", "value": "{{botId}}" }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Top Queries",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-org-id", "value": "{{orgId}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/analytics/top-queries?days=30&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "analytics", "top-queries"],
+              "query": [
+                { "key": "days", "value": "30" },
+                { "key": "limit", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Failed Queries",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-org-id", "value": "{{orgId}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/analytics/failed-queries?days=30&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "analytics", "failed-queries"],
+              "query": [
+                { "key": "days", "value": "30" },
+                { "key": "limit", "value": "20" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Usage Charts",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-org-id", "value": "{{orgId}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/analytics/usage?days=30&botId={{botId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "analytics", "usage"],
+              "query": [
+                { "key": "days", "value": "30" },
+                { "key": "botId", "value": "{{botId}}" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Billing",
+      "description": "Plans and Stripe billing. Checkout/portal require OWNER/ADMIN.",
+      "item": [
+        {
+          "name": "List Plans",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/billing/plans"
+          }
+        },
+        {
+          "name": "Get Subscription & Usage",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-org-id", "value": "{{orgId}}" }],
+            "url": "{{baseUrl}}/api/v1/billing/subscription"
+          }
+        },
+        {
+          "name": "Create Checkout Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"planId\": \"plan_pro\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/billing/checkout"
+          }
+        },
+        {
+          "name": "Create Portal Session",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "x-org-id", "value": "{{orgId}}" }],
+            "url": "{{baseUrl}}/api/v1/billing/portal"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recommended Flow",
+      "description": "Run these requests in order (use Collection Runner).",
+      "item": [
+        {
+          "name": "1. Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "2. Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test User\",\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/register"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const json = pm.response.json();",
+                  "    if (json.user && json.user.id) {",
+                  "        pm.collectionVariables.set('userId', json.user.id);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Get Me",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/auth/me"
+          }
+        },
+        {
+          "name": "4. Create Org",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{orgName}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/organizations/create-org"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const json = pm.response.json();",
+                  "    if (json.data && json.data.id) {",
+                  "        pm.collectionVariables.set('orgId', json.data.id);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Get Current Org",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "url": "{{baseUrl}}/api/v1/organizations/current"
+          }
+        },
+        {
+          "name": "6. Create Bot",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Support Bot\",\n  \"welcomeMessage\": \"Hi!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/bots"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const json = pm.response.json();",
+                  "    if (json.data && json.data.id) {",
+                  "        pm.collectionVariables.set('botId', json.data.id);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "7. Create API Key",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Dev Key\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/bots/{{botId}}/api-keys"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const json = pm.response.json();",
+                  "    if (json.data && json.data.apiKey && json.data.apiKey.id) {",
+                  "        pm.collectionVariables.set('apiKeyId', json.data.apiKey.id);",
+                  "    }",
+                  "    if (json.data && json.data.rawKey) {",
+                  "        pm.collectionVariables.set('rawApiKey', json.data.rawKey);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "8. Generate Upload URL",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fileName\": \"sample.pdf\",\n  \"contentType\": \"application/pdf\",\n  \"botId\": \"{{botId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/documents/generate-upload-url"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const json = pm.response.json();",
+                  "    if (json.data && json.data.uploadUrl) {",
+                  "        pm.collectionVariables.set('uploadUrl', json.data.uploadUrl);",
+                  "    }",
+                  "    if (json.data && json.data.document && json.data.document.id) {",
+                  "        pm.collectionVariables.set('documentId', json.data.document.id);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "9. Confirm Upload",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-org-id", "value": "{{orgId}}" }
+            ],
+            "url": "{{baseUrl}}/api/v1/documents/{{documentId}}/confirm-upload",
+            "description": "After manually PUTting PDF to uploadUrl. Wait for worker INDEXED before chat."
+          }
+        },
+        {
+          "name": "10. Send Chat Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-api-key", "value": "{{rawApiKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"{{chatQuestion}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/chat/message"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

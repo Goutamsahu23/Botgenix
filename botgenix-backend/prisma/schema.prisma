@@ -1,0 +1,266 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id          String      @id @default(cuid())
+  email       String      @unique
+  password    String
+  name        String
+  createdAt   DateTime    @default(now())
+
+  memberships OrgMember[]
+}
+
+model Organization {
+  id          String      @id @default(cuid())
+  name        String
+  slug        String      @unique
+  createdAt   DateTime    @default(now())
+
+  stripeCustomerId String? @unique
+
+  members     OrgMember[]
+  bots        Bot[]
+  apiKeys        ApiKey[]
+  documents      Document[]
+  conversations  Conversation[]
+  subscriptions  Subscription[]
+  usageDaily     UsageDaily[]
+}
+
+model OrgMember {
+  id              String        @id @default(cuid())
+
+  userId          String
+  organizationId  String
+
+  role            OrgRole       @default(MEMBER)
+
+  user            User          @relation(fields: [userId], references: [id])
+  organization    Organization  @relation(fields: [organizationId], references: [id])
+
+  createdAt       DateTime      @default(now())
+
+  @@unique([userId, organizationId])
+}
+
+model Bot {
+  id              String        @id @default(cuid())
+
+  organizationId  String
+
+  name            String
+  welcomeMessage  String?
+
+  createdAt       DateTime      @default(now())
+
+  organization    Organization  @relation(fields: [organizationId], references: [id])
+  apiKeys        ApiKey[]
+  documents      Document[]
+  conversations  Conversation[]
+  description      String?
+  themeColor       String?
+  allowedDomains   String[]
+  usageDaily       UsageDaily[]
+}
+
+enum OrgRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+
+model ApiKey {
+  id              String        @id @default(cuid())
+
+  organizationId  String
+  botId           String
+
+  name            String
+  keyHash         String        @unique
+  keyPrefix       String
+
+  createdAt       DateTime      @default(now())
+
+  organization    Organization  @relation(fields: [organizationId], references: [id])
+  bot             Bot           @relation(fields: [botId], references: [id])
+}
+
+model Document {
+  id              String        @id @default(cuid())
+
+  organizationId  String
+  botId           String
+
+  fileName        String
+  fileUrl         String
+
+  fileSizeBytes   Int?
+
+  status          DocumentStatus @default(PENDING)
+
+  createdAt       DateTime      @default(now())
+
+  organization    Organization  @relation(fields: [organizationId], references: [id])
+  bot             Bot           @relation(fields: [botId], references: [id])
+}
+
+model Conversation {
+  id              String        @id @default(cuid())
+
+  organizationId  String
+  botId           String
+
+  visitorId       String?
+
+  createdAt       DateTime      @default(now())
+
+  organization    Organization  @relation(fields: [organizationId], references: [id])
+  bot             Bot           @relation(fields: [botId], references: [id])
+
+  messages        Message[]
+}
+
+model Message {
+  id                String          @id @default(cuid())
+
+  conversationId    String
+
+  role              MessageRole
+
+  content           String
+
+  retrievedChunks   Json?
+
+  inputTokens       Int?
+  outputTokens      Int?
+  contextFound      Boolean?
+
+  createdAt         DateTime        @default(now())
+
+  conversation      Conversation    @relation(fields: [conversationId], references: [id])
+  feedback          MessageFeedback?
+}
+
+model MessageFeedback {
+  id              String          @id @default(cuid())
+
+  messageId       String          @unique
+
+  rating          FeedbackRating
+
+  comment         String?
+
+  createdAt       DateTime        @default(now())
+
+  message         Message         @relation(fields: [messageId], references: [id], onDelete: Cascade)
+}
+
+model Plan {
+  id                String          @id @default(cuid())
+
+  name              String          @unique
+  slug              String          @unique
+  description       String?
+
+  maxBots           Int
+  maxDocuments      Int
+  maxMessages       Int
+  maxStorageBytes   BigInt
+
+  price             Float
+  currency          String          @default("usd")
+  interval          String          @default("month")
+
+  stripeProductId   String?         @unique
+  stripePriceId     String?         @unique
+
+  isActive          Boolean         @default(true)
+  sortOrder         Int             @default(0)
+
+  createdAt         DateTime        @default(now())
+
+  subscriptions     Subscription[]
+}
+
+model Subscription {
+  id                    String              @id @default(cuid())
+
+  organizationId        String              @unique
+  planId                String
+
+  status                SubscriptionStatus  @default(ACTIVE)
+
+  stripeSubscriptionId  String?             @unique
+  stripePriceId         String?
+
+  currentPeriodStart    DateTime
+  currentPeriodEnd      DateTime
+  cancelAtPeriodEnd     Boolean             @default(false)
+
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+
+  organization          Organization        @relation(fields: [organizationId], references: [id])
+  plan                  Plan                @relation(fields: [planId], references: [id])
+}
+
+enum DocumentStatus {
+  PENDING
+  PROCESSING
+  INDEXED
+  FAILED
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+enum FeedbackRating {
+  THUMBS_UP
+  THUMBS_DOWN
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  PAST_DUE
+}
+
+model UsageDaily {
+  id              String        @id @default(cuid())
+
+  organizationId  String
+  botId           String
+
+  date            DateTime      @db.Date
+
+  messageCount    Int           @default(0)
+  inputTokens     Int           @default(0)
+  outputTokens    Int           @default(0)
+  storageBytes    Int           @default(0)
+  failedQueries   Int           @default(0)
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  organization    Organization  @relation(fields: [organizationId], references: [id])
+  bot             Bot           @relation(fields: [botId], references: [id])
+
+  @@unique([organizationId, botId, date])
+  @@index([organizationId, date])
+}

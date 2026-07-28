@@ -1,0 +1,14 @@
+node_modules
+dist
+
+# Environment (keep .env.example in repo)
+.env
+.env.*
+!.env.example
+
+# Prisma generated client (run: pnpm exec prisma generate)
+src/generated/prisma
+
+# OS
+.DS_Store
+Thumbs.db
