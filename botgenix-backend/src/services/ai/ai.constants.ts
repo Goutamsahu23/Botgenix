@@ -1,4 +1,4 @@
-export const GROQ_MODEL = "llama-3.3-70b-versatile";
+export const GROQ_MODEL = process.env.GROQ_MODEL?.trim() || "qwen/qwen3.8-27b";
 
 export const MAX_HISTORY_MESSAGES = 10;
 

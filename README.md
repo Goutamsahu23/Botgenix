@@ -34,7 +34,7 @@ Each app has its own `package.json` and is installed separately — there is no 
 - Organizations with role-based membership (`OWNER`, `ADMIN`, `MEMBER`)
 - Multiple bots per organization, each with its own appearance and API keys
 - PDF knowledge base: upload to Cloudinary, background text extraction, chunking, and Meilisearch indexing
-- RAG chat over Groq (`llama-3.3-70b-versatile`), with streaming responses and conversation memory
+- RAG chat over Groq, with streaming responses and conversation memory
 - Embeddable widget authenticated by short-lived widget tokens or bot API keys
 - Per-message feedback (thumbs up/down) and analytics on conversations, tokens, top queries, and failed queries
 - Plan-based quotas (bots, documents, messages, storage) with Razorpay checkout
@@ -80,7 +80,7 @@ The API and the worker are separate processes that share the same codebase, data
 | Queue | Redis with BullMQ |
 | Search | Meilisearch (one index per organization: `org_{organizationId}`) |
 | File storage | Cloudinary |
-| AI | Groq (`llama-3.3-70b-versatile`) |
+| AI | Groq (`qwen/qwen3.8-27b` by default) |
 | Payments | Razorpay |
 
 ---
@@ -175,6 +175,7 @@ Sign up, create an organization (you become `OWNER`), create a bot, upload a PDF
 | `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | For uploads | Missing values log a warning and disable document storage |
 | `CLOUDINARY_FOLDER` | No | Defaults to `Botgenix` |
 | `GROQ_API_KEY` | For chat | Required for answer generation |
+| `GROQ_MODEL` | No | Defaults to `qwen/qwen3.8-27b`. Override with a chat model available to your Groq key. |
 | `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | For billing | Missing values log a warning and disable billing |
 | `LOG_LEVEL` | No | Defaults to `debug` in development, `info` otherwise |
 
