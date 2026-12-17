@@ -6,6 +6,7 @@ export type RetrievedChunk = {
   documentId: string;
   fileName?: string;
   chunkIndex?: number;
+  page?: number;
   content: string;
 };
 

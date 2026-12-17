@@ -5,7 +5,7 @@ export const extractPdfText = async (buffer: Buffer) => {
 
   try {
     const result = await parser.getText();
-    return result.text;
+    return result;
   } finally {
     await parser.destroy();
   }

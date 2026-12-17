@@ -5,6 +5,7 @@ export type KnowledgeHit = {
   content: string;
   fileName?: string;
   chunkIndex?: number;
+  page?: number;
 };
 
 export type DocumentChunkRecord = {
@@ -15,4 +16,5 @@ export type DocumentChunkRecord = {
   fileName: string;
   content: string;
   chunkIndex: number;
+  page?: number;
 };

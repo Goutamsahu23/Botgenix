@@ -9,6 +9,7 @@ import {
 } from "@/services/storage/cloudinary.service";
 import { ConflictError, NotFoundError, ValidationError } from "@/errors";
 import { createModuleLogger } from "@/utils/logger";
+import { deleteVectorChunks, vectorSearchEnabled } from "@/services/search/qdrant.service";
 
 import {
   buildDocumentPublicId,
@@ -19,7 +20,6 @@ import {
   deleteDocumentRepo,
   findDocumentByIdRepo,
   getDocumentsRepo,
-  updateDocumentStatusRepo,
 } from "./documents.repository";
 
 const log = createModuleLogger("documents");
@@ -72,6 +72,10 @@ export const uploadDocumentDirect = async (
   const job = await documentQueue.add("process-document", {
     documentId: document.id,
     fileKey: uploaded.publicId,
+  }, {
+    deduplication: { id: document.id },
+    attempts: 3,
+    backoff: { type: "exponential", delay: 2_000 },
   });
 
   log.info(
@@ -134,12 +138,11 @@ export const confirmDocumentUpload = async (
   const job = await documentQueue.add("process-document", {
     documentId: document.id,
     fileKey,
+  }, {
+    deduplication: { id: document.id },
+    attempts: 3,
+    backoff: { type: "exponential", delay: 2_000 },
   });
-
-  const queuedDocument = await updateDocumentStatusRepo(
-    document.id,
-    "PENDING"
-  );
 
   log.info(
     {
@@ -152,7 +155,7 @@ export const confirmDocumentUpload = async (
   );
 
   return {
-    document: queuedDocument,
+    document,
     jobId: job.id,
     message:
       "Document queued for processing. Poll GET /documents/bots/:botId for final status.",
@@ -187,6 +190,9 @@ export const deleteDocument = async (
   }
 
   const publicId = extractCloudinaryPublicId(document.fileUrl);
+  if (vectorSearchEnabled) {
+    await deleteVectorChunks(organizationId, document.botId, document.id);
+  }
   if (publicId) {
     await deleteObject(publicId);
   }

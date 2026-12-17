@@ -9,6 +9,7 @@
     "start": "node dist/server.js",
     "worker": "tsx --import dotenv/config src/worker.ts",
     "worker:dev": "tsx watch --import dotenv/config src/worker.ts",
+    "rag:provision": "tsx scripts/provision-rag.ts",
     "db:seed": "tsx --import dotenv/config prisma/seed.ts"
   },
   "prisma": {

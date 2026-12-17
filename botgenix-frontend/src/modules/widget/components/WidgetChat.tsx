@@ -10,6 +10,7 @@ type ChatBubble = {
   id: string;
   role: "user" | "assistant";
   content: string;
+  sources?: string[];
 };
 
 type WidgetChatProps = {
@@ -123,10 +124,13 @@ export function WidgetChat({
         }
         if (eventItem.type === "done") {
           assembled = eventItem.answer;
+          const sources = [...new Set(eventItem.retrievedChunks.flatMap((chunk) =>
+            chunk.fileName && chunk.page ? [`${chunk.fileName}, page ${chunk.page}`] : []
+          ))];
           setMessages((prev) =>
             prev.map((message) =>
               message.id === assistantId
-                ? { ...message, content: assembled }
+                ? { ...message, content: assembled, sources }
                 : message,
             ),
           );
@@ -247,6 +251,14 @@ export function WidgetChat({
               }
             >
               {message.content || (sending ? "..." : "")}
+              {message.sources && message.sources.length > 0 ? (
+                <div className="mt-2 border-t border-border pt-2 text-xs text-neutral-600">
+                  <p className="font-semibold">Sources</p>
+                  <ul className="break-words">
+                    {message.sources.map((source) => <li key={source}>{source}</li>)}
+                  </ul>
+                </div>
+              ) : null}
             </div>
           </div>
         ))}

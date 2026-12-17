@@ -34,16 +34,6 @@ export const findDocumentByIdRepo = async (
   });
 };
 
-export const updateDocumentStatusRepo = async (
-  documentId: string,
-  status: "PENDING" | "PROCESSING" | "INDEXED" | "FAILED"
-) => {
-  return prisma.document.update({
-    where: { id: documentId },
-    data: { status },
-  });
-};
-
 export const deleteDocumentRepo = async (
   organizationId: string,
   documentId: string

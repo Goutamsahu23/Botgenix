@@ -217,6 +217,38 @@ Useful Prisma commands: `pnpm exec prisma migrate dev`, `pnpm exec prisma migrat
 
 ## Core flows
 
+### Qdrant pilot
+
+Meilisearch remains the default. To try semantic retrieval, set these values in
+`botgenix-backend/.env` for both the API and document worker:
+
+```dotenv
+RAG_SEARCH_PROVIDER=qdrant
+QDRANT_URL=https://your-cluster-endpoint
+QDRANT_API_KEY=your-qdrant-key
+GROQ_API_KEY=your-groq-key
+RAG_MIN_SCORE=0.35
+```
+
+Check that Cloud Inference is enabled in the Qdrant cluster's Inference tab.
+From `botgenix-backend`, run `pnpm rag:provision`, then restart the API and
+worker and upload a text-based PDF. Wait for `INDEXED` and ask about the PDF
+in the embedded widget. Qdrant Cloud Inference uses its hosted MiniLM model to
+create 384-dimensional embeddings for PDF passages and chat questions.
+Groq generates replies. PostgreSQL controls document
+ownership and publication, as well as user and workspace data.
+
+Keep Meilisearch running during the pilot. New PDFs are written to both indexes
+with Qdrant enabled. Chat tries Qdrant first and uses keyword search when there
+are no eligible vector hits. Existing PDFs keep keyword search until they are
+backfilled. To roll retrieval back, set `RAG_SEARCH_PROVIDER=meilisearch` on
+the API and worker and restart them. A Qdrant or embedding outage while Qdrant
+mode is enabled surfaces as a request or indexing error.
+
+Documents already indexed by a previous embedding model need a fresh indexing
+pass for semantic search in the MiniLM collection. The keyword index remains
+available during that transition.
+
 ### Document ingestion
 
 1. `POST /api/v1/documents/upload` takes the raw PDF body (25 MB maximum), checks the plan's document and storage quotas, stores the file in Cloudinary, creates a `Document` row with status `PENDING`, and enqueues a `document-processing` job.

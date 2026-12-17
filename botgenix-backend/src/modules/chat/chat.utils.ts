@@ -1,4 +1,4 @@
-import { searchKnowledge } from "@/services/search/meilisearch.service";
+import { searchPublishedKnowledge } from "@/services/search/knowledge.service";
 import { recordMessageUsage } from "@/services/usage/usage.service";
 import { assertCanSendMessage } from "@/services/limits/limit.service";
 import { buildSearchQuery } from "@/utils/buildSearchQuery";
@@ -26,7 +26,7 @@ export const searchWithFallback = async (
   const primaryQuery = normalizeQuery(buildSearchQuery(question, history));
 
   if (primaryQuery.length > 0) {
-    const hits = await searchKnowledge(organizationId, botId, primaryQuery);
+    const hits = await searchPublishedKnowledge(organizationId, botId, primaryQuery, question);
 
     if (hits.length > 0) {
       return hits;
@@ -35,11 +35,16 @@ export const searchWithFallback = async (
 
   const fallbackQuery = normalizeQuery(question);
 
-  if (fallbackQuery.length === 0) {
+  if (fallbackQuery.length === 0 || fallbackQuery === primaryQuery) {
     return [];
   }
 
-  return searchKnowledge(organizationId, botId, fallbackQuery);
+  return searchPublishedKnowledge(
+    organizationId,
+    botId,
+    fallbackQuery,
+    primaryQuery ? undefined : question
+  );
 };
 
 export const toRetrievedChunks = (hits: KnowledgeHit[]): RetrievedChunk[] =>
@@ -48,6 +53,7 @@ export const toRetrievedChunks = (hits: KnowledgeHit[]): RetrievedChunk[] =>
     documentId: hit.documentId,
     fileName: hit.fileName,
     chunkIndex: hit.chunkIndex,
+    page: hit.page,
     content: hit.content,
   }));
 
@@ -91,7 +97,9 @@ export const prepareTurn = async (
   );
 
   const retrievedChunks = toRetrievedChunks(hits);
-  const context = hits.map((hit) => hit.content).join("\n\n");
+  const context = hits.map((hit) =>
+    hit.page ? `[${hit.fileName}, page ${hit.page}]\n${hit.content}` : hit.content
+  ).join("\n\n");
   const shouldCallGroq = hits.length > 0 || history.length > 0;
 
   return {
