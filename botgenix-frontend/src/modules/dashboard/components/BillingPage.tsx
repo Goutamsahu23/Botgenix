@@ -134,8 +134,8 @@ export function BillingPage() {
   return (
     <div className="flex flex-1 flex-col">
       <SettingsHeaderSection />
-      <main className="flex flex-1 flex-col gap-6 p-6 lg:p-8">
-        <div>
+      <div className="workspace-page flex flex-1 flex-col gap-6 lg:gap-7">
+        <div className="workspace-heading">
           <h1 className="font-headline text-headline-sm text-neutral-900">
             Billing
           </h1>
@@ -163,7 +163,7 @@ export function BillingPage() {
           <State>Select an organization to manage billing.</State>
         ) : summary ? (
           <>
-            <section className="rounded-2xl border border-border bg-surface p-5 shadow-sm lg:p-6">
+            <section className="workspace-panel rounded-2xl border border-border bg-surface p-5 shadow-sm lg:p-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <p className="text-label-sm font-semibold tracking-wider text-primary-500 uppercase">
@@ -266,7 +266,7 @@ export function BillingPage() {
             </section>
           </>
         ) : null}
-      </main>
+      </div>
       <SettingsFooterSection />
     </div>
   );
@@ -325,7 +325,7 @@ function Banner({
 
 function State({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-border bg-surface p-12 text-center text-body-md text-neutral-500">
+    <div className="workspace-panel rounded-2xl border border-border bg-surface p-12 text-center text-body-md text-neutral-500">
       {children}
     </div>
   );

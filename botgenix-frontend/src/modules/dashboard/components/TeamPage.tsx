@@ -93,15 +93,15 @@ export function TeamPage() {
   return (
     <div className="flex flex-1 flex-col">
       <SettingsHeaderSection />
-      <main className="flex flex-1 flex-col gap-6 p-6 lg:p-8">
-        <div>
+      <div className="workspace-page flex flex-1 flex-col gap-6 lg:gap-7">
+        <div className="workspace-heading">
           <h1 className="font-headline text-headline-sm text-neutral-900">Team</h1>
           <p className="mt-1 text-body-md text-neutral-500">Manage access to this organization.</p>
         </div>
         {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-body-sm text-red-700">{error}</div>}
 
         {canManage && (
-          <form onSubmit={invite} className="grid gap-3 rounded-2xl border border-neutral-100 bg-surface p-5 shadow-sm sm:grid-cols-[1fr_150px_auto] sm:items-end">
+          <form onSubmit={invite} className="grid gap-3 workspace-panel rounded-2xl border border-neutral-100 bg-surface p-5 shadow-sm sm:grid-cols-[1fr_150px_auto] sm:items-end">
             <label className="text-label-sm font-semibold tracking-wider text-neutral-400 uppercase">
               Email
               <input type="email" required className="input mt-2 font-normal normal-case tracking-normal" placeholder="teammate@example.com" value={email} onChange={(event) => setEmail(event.target.value)} />
@@ -117,7 +117,7 @@ export function TeamPage() {
           </form>
         )}
 
-        <section className="overflow-hidden rounded-2xl border border-neutral-100 bg-surface shadow-sm">
+        <section className="overflow-hidden workspace-panel rounded-2xl border border-neutral-100 bg-surface shadow-sm">
           {orgLoading || loading ? (
             <State>Loading team…</State>
           ) : !currentOrgId ? (
@@ -155,7 +155,7 @@ export function TeamPage() {
             </ul>
           )}
         </section>
-      </main>
+      </div>
       <SettingsFooterSection />
     </div>
   );

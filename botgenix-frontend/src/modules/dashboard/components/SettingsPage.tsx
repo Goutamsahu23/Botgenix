@@ -70,11 +70,11 @@ export function SettingsPage() {
     <div className="flex flex-1 flex-col">
       <SettingsHeaderSection />
 
-      <div className="flex flex-1 flex-col gap-6 p-6 lg:gap-8 lg:p-8">
+      <div className="workspace-page flex flex-1 flex-col gap-6 lg:gap-7">
         <SettingsIntroSection />
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)] lg:gap-8">
-          <section className="rounded-2xl border border-border bg-surface p-5 shadow-sm lg:p-6">
+          <section className="workspace-panel rounded-2xl border border-border bg-surface p-5 shadow-sm lg:p-6">
             <p className="text-label-sm font-semibold tracking-wider text-primary-500 uppercase">
               Personal profile
             </p>
@@ -94,7 +94,7 @@ export function SettingsPage() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
-          <section className="rounded-2xl border border-border bg-surface p-5 shadow-sm lg:p-6">
+          <section className="workspace-panel rounded-2xl border border-border bg-surface p-5 shadow-sm lg:p-6">
             <p className="text-label-sm font-semibold tracking-wider text-neutral-400 uppercase">
               Organization
             </p>

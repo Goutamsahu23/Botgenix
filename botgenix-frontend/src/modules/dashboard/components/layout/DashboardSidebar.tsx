@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { HomeIcon, PlusIcon } from "@/lib/icons";
+import { PlusIcon } from "@/lib/icons";
 import { useOrg } from "@/components/providers/OrgProvider";
 import { useSelectedBot } from "../../hooks/useSelectedBot";
 import { sidebarContent } from "../../constants/sidebarContent";
@@ -25,25 +26,22 @@ export function DashboardSidebar({
   )?.organization;
 
   return (
-    <aside className="flex h-full min-h-dvh w-64 shrink-0 flex-col border-r border-neutral-200 bg-surface px-4 py-6">
-      <div className="flex items-center gap-2.5 px-2">
-        <div className="flex size-9 items-center justify-center rounded-lg bg-primary-500">
-          <HomeIcon className="text-white" />
-        </div>
-        <div>
-          <p className="font-headline text-title-sm font-bold text-neutral-900">
+    <aside className="workspace-rail flex h-dvh w-64 max-w-[85vw] shrink-0 flex-col overflow-y-auto px-4 py-5">
+      <Link href="/dashboard" onClick={onNavigate} className="workspace-brand mb-6 flex items-center gap-2.5">
+        <Image src="/botgenix-mark.png" alt="" width={22} height={33} />
+        <Image src="/botgenix-wordmark.png" alt="Botgenix" width={112} height={26} />
+      </Link>
+      <div className="workspace-context">
+          <p className="mb-1 text-xs font-medium text-slate-400">Workspace</p>
+          <p className="truncate font-headline text-sm font-semibold text-white">
             {organization?.name ?? sidebarContent.workspace.name}
           </p>
-          <p className="text-label-sm font-semibold tracking-wider text-neutral-400 uppercase">
-            {sidebarContent.workspace.tagline}
-          </p>
-        </div>
       </div>
 
-      <label className="mt-6 block px-2 text-label-sm font-semibold tracking-wider text-neutral-400 uppercase">
+      <label className="mt-5 block px-1 text-xs font-medium text-slate-400">
         Active bot
         <select
-          className="input mt-2 w-full text-body-sm normal-case"
+          className="workspace-bot-select mt-2 w-full"
           value={selectedBotId ?? ""}
           disabled={loading || bots.length === 0}
           onChange={(event) => setSelectedBotId(event.target.value || null)}
@@ -60,24 +58,21 @@ export function DashboardSidebar({
         </select>
       </label>
 
-      <nav className="mt-8 flex flex-1 flex-col gap-1" aria-label="Dashboard">
+      <nav className="mt-6 flex flex-1 flex-col gap-1" aria-label="Dashboard">
         {sidebarContent.nav.map(({ id, label, href, icon }) => {
           const Icon = sidebarIcons[icon];
           const isActive =
-            pathname === href || pathname.startsWith(`${href}/`);
+            pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
 
           return (
             <Link
               key={id}
               href={href}
+              aria-current={isActive ? "page" : undefined}
               onClick={onNavigate}
-              className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-body-md font-medium transition-colors ${
-                isActive
-                  ? "bg-primary-50 text-primary-500"
-                  : "text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900"
-              }`}
+              className="workspace-nav-link"
             >
-              <Icon className={isActive ? "text-primary-500" : undefined} />
+              <Icon />
               {label}
             </Link>
           );
@@ -94,7 +89,7 @@ export function DashboardSidebar({
           {sidebarContent.newChatbot.label}
         </button>
 
-        <div className="space-y-1 border-t border-neutral-100 pt-4">
+        <div className="space-y-1 border-t border-white/10 pt-4">
           {sidebarContent.footerNav.map(({ label, href, icon }) => {
             const Icon = sidebarIcons[icon];
             return (
@@ -102,7 +97,7 @@ export function DashboardSidebar({
                 key={href}
                 href={href}
                 onClick={onNavigate}
-                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-body-sm text-neutral-500 transition-colors hover:bg-neutral-50 hover:text-neutral-900"
+                className="workspace-nav-link"
               >
                 <Icon />
                 {label}

@@ -54,7 +54,6 @@ export function KnowledgeBasePage() {
   useEffect(() => {
     if (!processing) return;
 
-    void loadDocuments(true);
     const timer = window.setInterval(() => void loadDocuments(true), 1500);
     return () => window.clearInterval(timer);
   }, [loadDocuments, processing]);
@@ -142,8 +141,8 @@ export function KnowledgeBasePage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <div className="flex flex-1 flex-col gap-6 p-6 lg:gap-8 lg:p-8">
-        <section>
+      <div className="workspace-page flex flex-1 flex-col gap-6 lg:gap-7">
+        <section className="workspace-heading">
           <h1 className="font-headline text-headline-sm text-neutral-900 lg:text-headline-md">
             Knowledge base
           </h1>
@@ -158,7 +157,7 @@ export function KnowledgeBasePage() {
         ) : null}
         <div className="grid flex-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
           <div className="flex flex-col gap-6">
-            <section className="rounded-2xl border border-neutral-100 bg-surface p-5 shadow-sm lg:p-6">
+            <section className="workspace-panel rounded-2xl border border-neutral-100 bg-surface p-5 shadow-sm lg:p-6">
               <div className="mb-4 flex items-center gap-2">
                 <UploadIcon className="text-primary-500" />
                 <h2 className="font-headline text-title-md text-neutral-900">Upload PDF</h2>
@@ -234,7 +233,7 @@ export function KnowledgeBasePage() {
                 </button>
               </div>
             </section>
-            <section className="rounded-2xl border border-neutral-100 bg-surface p-5 opacity-70 shadow-sm">
+            <section className="workspace-panel rounded-2xl border border-neutral-100 bg-surface p-5 opacity-70 shadow-sm">
               <h2 className="font-headline text-title-sm text-neutral-900">
                 Website sync and manual Q&A
               </h2>

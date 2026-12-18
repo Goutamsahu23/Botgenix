@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -46,14 +48,10 @@ export function Header({ inset = false }: HeaderProps) {
         <div className="flex items-center gap-10">
           <Link
             href={isAppShell ? "/dashboard" : "/"}
-            className="flex items-center gap-2.5 font-headline text-title-md font-bold text-neutral-900"
+            className="flex items-center gap-2.5"
           >
-            {!isAppShell && (
-              <span className="grid size-8 place-items-center rounded-xl bg-gradient-to-br from-primary-500 to-tertiary-500 text-xs text-white shadow-md shadow-primary-500/20">
-                B
-              </span>
-            )}
-            Botgenix
+            <Image src="/botgenix-mark.png" alt="" width={22} height={33} />
+            <Image src="/botgenix-wordmark.png" alt="Botgenix" width={112} height={26} />
           </Link>
 
           <nav className="hidden items-center gap-8 lg:flex" aria-label="Main">

@@ -367,27 +367,6 @@
   text-decoration: none;
 }
 
-.auth-brand-mark {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border-radius: 11px;
-  color: white;
-  background: linear-gradient(135deg, #4361ee, #1ab0e0);
-  font-family: var(--font-plus-jakarta), system-ui, sans-serif;
-  font-size: 0.85rem;
-  font-weight: 800;
-  box-shadow: 0 10px 24px rgb(67 97 238 / 0.28);
-}
-
-.auth-brand span {
-  font-family: var(--font-plus-jakarta), system-ui, sans-serif;
-  font-size: 1rem;
-  font-weight: 750;
-  letter-spacing: -0.03em;
-}
-
 .auth-panel-kicker {
   display: inline-flex;
   align-items: center;

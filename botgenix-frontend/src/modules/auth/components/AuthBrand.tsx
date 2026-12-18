@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 type AuthBrandProps = {
@@ -7,10 +8,7 @@ type AuthBrandProps = {
 export function AuthBrand({ href = "/" }: AuthBrandProps) {
   return (
     <Link href={href} className="auth-brand">
-      <div className="auth-brand-mark" aria-hidden>
-        B
-      </div>
-      <span>Botgenix</span>
+      <Image src="/botgenix-lockup.png" alt="Botgenix" width={84} height={77} />
     </Link>
   );
 }

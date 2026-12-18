@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 const footerLinks = {
@@ -20,12 +21,10 @@ export function Footer() {
           <div>
             <Link
               href="/"
-              className="flex items-center gap-2.5 font-headline text-title-md font-bold text-white"
+              className="flex items-center gap-2.5"
             >
-              <span className="grid size-8 place-items-center rounded-xl bg-gradient-to-br from-primary-500 to-tertiary-500 text-xs shadow-lg shadow-primary-500/20">
-                B
-              </span>
-              Botgenix
+              <Image src="/botgenix-mark.png" alt="" width={22} height={33} />
+              <Image src="/botgenix-wordmark.png" alt="Botgenix" width={112} height={26} />
             </Link>
             <p className="mt-4 max-w-sm text-sm leading-6 text-slate-400">
               Turn the PDFs your business trusts into a helpful chatbot your

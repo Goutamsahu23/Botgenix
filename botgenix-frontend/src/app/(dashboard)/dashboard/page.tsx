@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { DashboardPage } from "@/modules/dashboard";
 
 export const metadata: Metadata = {
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function DashboardRoute() {
-  return <DashboardPage />;
+  return (
+    <Suspense fallback={<p className="p-8 text-neutral-500">Loading dashboard…</p>}>
+      <DashboardPage />
+    </Suspense>
+  );
 }

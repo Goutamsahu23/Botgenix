@@ -140,8 +140,8 @@ export function DeployPage() {
   if (!currentOrgId) return <State>Select an organization to configure deployment.</State>;
 
   return (
-    <main className="flex flex-1 flex-col gap-6 p-6 lg:p-8">
-      <div>
+    <div className="workspace-page flex flex-1 flex-col gap-6 lg:gap-7">
+      <div className="workspace-heading">
         <p className="text-label-sm font-semibold tracking-wider text-primary-500 uppercase">Publish</p>
         <h1 className="mt-1 font-headline text-headline-sm text-neutral-900">Deploy</h1>
         <p className="mt-1 text-body-md text-neutral-500">Secure your bot, embed the widget, and manage API access.</p>
@@ -168,7 +168,7 @@ export function DeployPage() {
             </Card>
 
             <Card title="Widget embed" description="Paste this before the closing body tag on your website.">
-              <div className="mt-4 rounded-xl bg-neutral-900 p-4 text-body-sm text-neutral-100">
+              <div className="workspace-code mt-4 rounded-xl p-4 text-body-sm">
                 <code className="break-all">{snippet}</code>
               </div>
               <div className="mt-4 flex flex-wrap gap-3">
@@ -212,12 +212,12 @@ export function DeployPage() {
           </Card>
         </>
       )}
-    </main>
+    </div>
   );
 }
 
 function Card({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
-  return <section className="rounded-2xl border border-border bg-surface p-5 shadow-sm lg:p-6"><h2 className="font-headline text-title-md text-neutral-900">{title}</h2><p className="mt-1 text-body-sm text-neutral-500">{description}</p>{children}</section>;
+  return <section className="workspace-panel rounded-2xl border border-border bg-surface p-5 shadow-sm lg:p-6"><h2 className="font-headline text-title-md text-neutral-900">{title}</h2><p className="mt-1 text-body-sm text-neutral-500">{description}</p>{children}</section>;
 }
 
 function State({ children }: { children: React.ReactNode }) {

@@ -9,14 +9,14 @@ export function SettingsHeaderSection() {
   const pathname = usePathname();
 
   return (
-    <section className="border-b border-neutral-200">
-      <div className="px-6 pt-6 lg:px-8">
+    <section className="workspace-page !pb-0">
+      <div className="workspace-heading">
         <h1 className="font-headline text-headline-sm text-neutral-900 lg:text-headline-md">
           {header.title}
         </h1>
 
         <nav
-          className="mt-4 flex gap-6"
+          className="mt-5 flex flex-wrap gap-2"
           aria-label="Settings sections"
         >
           {header.tabs.map((tab) => {
@@ -28,10 +28,11 @@ export function SettingsHeaderSection() {
               <Link
                 key={tab.id}
                 href={tab.href}
-                className={`border-b-2 pb-3 text-body-md font-medium transition-colors ${
+                aria-current={isActive ? "page" : undefined}
+                className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
                   isActive
-                    ? "border-primary-500 text-primary-500"
-                    : "border-transparent text-neutral-500 hover:text-neutral-900"
+                    ? "bg-indigo-500/10 text-indigo-700 dark:text-indigo-300"
+                    : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
                 }`}
               >
                 {tab.label}
