@@ -17,13 +17,14 @@ export default async function WidgetPage({
 }: WidgetPageProps) {
   const { botId } = await params;
   const query = await searchParams;
+  const embedded = query.embed === "1" || Boolean(query.origin);
 
   return (
-    <main className="min-h-dvh bg-transparent">
+    <main className="grid h-dvh place-items-center bg-transparent">
       <WidgetChat
         botId={botId}
         parentOrigin={query.origin}
-        embedded={query.embed === "1" || Boolean(query.origin)}
+        embedded={embedded}
       />
     </main>
   );

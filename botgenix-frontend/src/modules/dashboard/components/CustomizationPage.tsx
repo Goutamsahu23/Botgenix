@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLoader } from "@/components/BrandLoader";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useOrg } from "@/components/providers/OrgProvider";
@@ -65,7 +66,7 @@ export function CustomizationPage() {
     }
   }
 
-  if (loading) return <div className="p-8 text-neutral-500">Loading bot…</div>;
+  if (loading) return <BrandLoader label="Loading bot…" className="min-h-[40vh] p-8 text-neutral-500" />;
   if (!selectedBot) {
     return (
       <div className="m-6 rounded-2xl border-2 border-dashed border-neutral-200 bg-surface p-10 text-center lg:m-8">
@@ -104,7 +105,7 @@ export function CustomizationPage() {
             className="btn btn-primary px-5 py-2.5 disabled:opacity-50"
             onClick={() => void save()}
           >
-            {saving ? "Saving…" : "Save changes"}
+            {saving ? <BrandLoader label="Saving…" size="small" inline /> : "Save changes"}
           </button>
         </section>
         {message ? (

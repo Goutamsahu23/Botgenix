@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLoader } from "@/components/BrandLoader";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -184,7 +185,7 @@ export function DashboardPage() {
       <section>
         <h2 className="mb-3 font-headline text-lg font-semibold text-neutral-900">Your chatbots</h2>
         {botsLoading ? (
-          <p className="text-neutral-500">Loading bots…</p>
+          <BrandLoader label="Loading bots…" size="small" inline />
         ) : bots.length === 0 ? (
           <div className="rounded-2xl border-2 border-dashed border-neutral-200 bg-surface p-10 text-center">
             <h3 className="font-headline text-title-md text-neutral-900">
@@ -276,7 +277,7 @@ export function DashboardPage() {
                 disabled={creating || !name.trim()}
                 className="btn btn-primary px-4 py-2 disabled:opacity-50"
               >
-                {creating ? "Creating…" : "Create bot"}
+                {creating ? <BrandLoader label="Creating…" size="small" inline /> : "Create bot"}
               </button>
             </div>
           </form>

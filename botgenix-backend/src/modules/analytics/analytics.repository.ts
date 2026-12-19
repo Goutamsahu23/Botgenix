@@ -37,6 +37,7 @@ export const getOverviewStatsRepo = async (filter: AnalyticsFilter) => {
     storageAggregate,
     failedQueries,
     feedbackTotals,
+    experienceTotals,
   ] = await Promise.all([
     prisma.conversation.count({ where: conversationWhere }),
     prisma.message.count({
@@ -74,6 +75,17 @@ export const getOverviewStatsRepo = async (filter: AnalyticsFilter) => {
       },
       _count: { rating: true },
     }),
+    prisma.conversationRating.groupBy({
+      by: ["score"],
+      where: {
+        createdAt: { gte: from, lte: to },
+        conversation: {
+          organizationId: filter.organizationId,
+          ...(filter.botId ? { botId: filter.botId } : {}),
+        },
+      },
+      _count: { score: true },
+    }),
   ]);
 
   const thumbsUp =
@@ -82,6 +94,8 @@ export const getOverviewStatsRepo = async (filter: AnalyticsFilter) => {
   const thumbsDown =
     feedbackTotals.find((row) => row.rating === "THUMBS_DOWN")?._count
       .rating ?? 0;
+  const experienceCount = experienceTotals.reduce((total, row) => total + row._count.score, 0);
+  const experienceSum = experienceTotals.reduce((total, row) => total + row.score * row._count.score, 0);
 
   return {
     period: { from, to, days: filter.days },
@@ -98,6 +112,14 @@ export const getOverviewStatsRepo = async (filter: AnalyticsFilter) => {
     feedback: {
       thumbsUp,
       thumbsDown,
+    },
+    experience: {
+      count: experienceCount,
+      average: experienceCount ? experienceSum / experienceCount : null,
+      distribution: [5, 4, 3, 2, 1].map((score) => ({
+        score,
+        count: experienceTotals.find((row) => row.score === score)?._count.score ?? 0,
+      })),
     },
   };
 };

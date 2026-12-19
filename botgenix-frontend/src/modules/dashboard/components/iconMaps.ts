@@ -27,6 +27,7 @@ export const sidebarIcons: Record<
 > = {
   layoutDashboard: LayoutDashboardIcon,
   bookOpen: BookOpenIcon,
+  messageSquare: MessageSquareIcon,
   sliders: SlidersIcon,
   barChart: BarChartIcon,
   settings: SettingsIcon,

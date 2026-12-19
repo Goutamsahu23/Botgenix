@@ -1,3 +1,4 @@
+import { BrandLoader } from "@/components/BrandLoader";
 import { Suspense } from "react";
 import { AuthShell } from "./AuthShell";
 import { LoginForm } from "./LoginForm";
@@ -5,7 +6,7 @@ import { LoginForm } from "./LoginForm";
 function LoginFormFallback() {
   return (
     <section className="auth-panel">
-      <p style={{ color: "#64748b", fontSize: "0.9rem" }}>Loading sign in...</p>
+      <BrandLoader label="Loading sign in…" />
     </section>
   );
 }

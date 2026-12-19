@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLoader } from "@/components/BrandLoader";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useOrg } from "@/components/providers/OrgProvider";
@@ -88,7 +89,7 @@ export function SettingsPage() {
                 <input className="input mt-2 font-normal normal-case tracking-normal" value={user?.email ?? ""} readOnly />
               </label>
             </div>
-            {(authLoading || orgLoading) && <p className="mt-3 text-body-sm text-neutral-400">Loading account…</p>}
+            {(authLoading || orgLoading) && <BrandLoader label="Loading account…" size="small" inline />}
           </section>
           <ProPlanSection />
         </div>
@@ -121,7 +122,7 @@ export function SettingsPage() {
             disabled={saving || loading || !orgName.trim() || orgName === originalName}
             onClick={() => void save()}
           >
-            {saving ? "Saving…" : "Save changes"}
+            {saving ? <BrandLoader label="Saving…" size="small" inline /> : "Save changes"}
           </button>
         </div>
       </div>

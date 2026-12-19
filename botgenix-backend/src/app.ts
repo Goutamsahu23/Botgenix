@@ -17,6 +17,8 @@ import documentsRoutes from "@/modules/documents/documents.routes";
 import analyticsRoutes from "@/modules/analytics/analytics.routes";
 import billingRoutes from "@/modules/billing/billing.routes";
 import chatRoutes from "@/modules/chat/chat.routes";
+import { invitationAdminRoutes, invitationJoinRoutes } from "@/modules/organizations/organizationInvites.routes";
+import callbacksRoutes from "@/modules/callbacks/callbacks.routes";
 import {
   widgetPrivateRoutes,
   widgetPublicRoutes,
@@ -92,9 +94,12 @@ app.get("/health", (_req, res) => {
 app.use("/api/v1/public", widgetPublicRoutes);
 app.use("/api/v1", widgetPrivateRoutes);
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/organizations/invites", invitationAdminRoutes);
 app.use("/api/v1/organizations", organizationRoutes);
+app.use("/api/v1/invites", invitationJoinRoutes);
 app.use("/api/v1/bots", botsRoutes);
 app.use("/api/v1/chat", chatRoutes);
+app.use("/api/v1/callbacks", callbacksRoutes);
 app.use("/api/v1", apiKeysRoutes);
 app.use("/api/v1/documents", documentsRoutes);
 app.use("/api/v1/analytics", analyticsRoutes);

@@ -127,6 +127,7 @@ export type AnalyticsOverview = {
   storageBytes: number;
   failedQueries: number;
   feedback: { thumbsUp: number; thumbsDown: number };
+  experience?: { average: number | null; count: number; distribution: { score: number; count: number }[] };
 };
 
 export type ApiEnvelope<T> =

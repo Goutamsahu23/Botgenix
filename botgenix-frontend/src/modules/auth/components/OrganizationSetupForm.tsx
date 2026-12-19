@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLoader } from "@/components/BrandLoader";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowRightIcon } from "@/lib/icons";
@@ -173,7 +174,7 @@ export function OrganizationSetupForm() {
           disabled={!isValid || isSubmitting}
           className="auth-submit"
         >
-          {isSubmitting ? "Creating workspace..." : "Launch dashboard"}
+          {isSubmitting ? <BrandLoader label="Creating workspace…" size="small" inline /> : "Launch dashboard"}
           <ArrowRightIcon />
         </button>
       </form>

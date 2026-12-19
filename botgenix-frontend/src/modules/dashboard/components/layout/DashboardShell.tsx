@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLoader } from "@/components/BrandLoader";
 import Image from "next/image";
 
 import { useEffect, useState } from "react";
@@ -62,7 +63,7 @@ function DashboardShellContent({ children }: DashboardShellProps) {
   if (authLoading || orgLoading || (user && !orgReady && memberships.length === 0)) {
     return (
       <div className="grid min-h-dvh place-items-center bg-neutral-50 text-neutral-500">
-        Loading your workspace…
+        <BrandLoader label="Loading your workspace…" size="large" />
       </div>
     );
   }

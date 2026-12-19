@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLoader } from "@/components/BrandLoader";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -112,7 +113,7 @@ export function LoginForm() {
           disabled={!email.trim() || !password || isSubmitting}
           className="auth-submit"
         >
-          {isSubmitting ? "Signing in..." : "Enter workspace"}
+          {isSubmitting ? <BrandLoader label="Signing in…" size="small" inline /> : "Enter workspace"}
           <ArrowRightIcon />
         </button>
       </form>

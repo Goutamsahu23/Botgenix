@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLoader } from "@/components/BrandLoader";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -158,7 +159,7 @@ export function BillingPage() {
         {error && <Banner tone="error">{error}</Banner>}
 
         {orgLoading || loading ? (
-          <State>Loading billing details…</State>
+          <BrandLoader label="Loading billing details…" className="p-12 text-neutral-500" />
         ) : !currentOrgId ? (
           <State>Select an organization to manage billing.</State>
         ) : summary ? (
@@ -185,7 +186,7 @@ export function BillingPage() {
                     onClick={() => void openPortal()}
                     disabled={working === "portal"}
                   >
-                    {working === "portal" ? "Opening…" : "Manage subscription"}
+                    {working === "portal" ? <BrandLoader label="Opening…" size="small" inline /> : "Manage subscription"}
                   </button>
                 )}
               </div>
@@ -254,7 +255,7 @@ export function BillingPage() {
                         {current
                           ? "Current plan"
                           : working === plan.id
-                            ? "Opening Razorpay…"
+                            ? <BrandLoader label="Opening Razorpay…" size="small" inline />
                             : plan.price === 0
                               ? "Free plan"
                               : "Upgrade"}

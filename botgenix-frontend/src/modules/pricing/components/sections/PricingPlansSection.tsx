@@ -1,5 +1,7 @@
 "use client";
 
+import { BrandLoader } from "@/components/BrandLoader";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -135,7 +137,7 @@ export function PricingPlansSection() {
                     <Link href="/signup" className="btn btn-secondary mt-8 w-full py-3 text-center">Get started free</Link>
                   ) : (
                     <button className={`btn mt-8 w-full py-3 ${highlighted ? "btn-primary" : "btn-secondary"}`} disabled={working === plan.id} onClick={() => void startCheckout(plan)}>
-                      {working === plan.id ? "Opening Razorpay…" : user && currentOrgId ? `Choose ${plan.name}` : "Get started"}
+                      {working === plan.id ? <BrandLoader label="Opening Razorpay…" size="small" inline /> : user && currentOrgId ? `Choose ${plan.name}` : "Get started"}
                     </button>
                   )}
                 </article>

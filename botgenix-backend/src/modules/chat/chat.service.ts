@@ -14,7 +14,7 @@ import {
   getConversationWithMessagesRepo,
   upsertMessageFeedbackRepo,
 } from "./chat.repository";
-import { NO_CONTEXT_ANSWER } from "./chat.constants";
+import { NO_CONTEXT_ANSWER, offersCallback } from "./chat.constants";
 import { persistTurn, prepareTurn } from "./chat.utils";
 import type { StreamChatEvent } from "./chat.types";
 
@@ -166,6 +166,7 @@ export const askQuestion = async (
     outputTokens,
     retrievedChunks,
     conversation,
+    callbackOffered: offersCallback(answer),
   };
 };
 
@@ -239,6 +240,7 @@ export async function* askQuestionStream(
       inputTokens,
       outputTokens,
       retrievedChunks,
+      callbackOffered: offersCallback(answer),
     };
   } catch (error: any) {
     log.error(

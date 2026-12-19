@@ -31,6 +31,7 @@ model Organization {
   stripeCustomerId String? @unique
 
   members     OrgMember[]
+  invites        OrganizationInvite[]
   bots        Bot[]
   apiKeys        ApiKey[]
   documents      Document[]
@@ -53,6 +54,22 @@ model OrgMember {
   createdAt       DateTime      @default(now())
 
   @@unique([userId, organizationId])
+}
+
+model OrganizationInvite {
+  id             String       @id @default(cuid())
+  organizationId String
+  email          String
+  role           OrgRole
+  tokenHash      String       @unique
+  createdAt      DateTime     @default(now())
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  revokedAt      DateTime?
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, email])
+  @@index([organizationId, createdAt])
 }
 
 model Bot {
@@ -131,6 +148,16 @@ model Conversation {
   bot             Bot           @relation(fields: [botId], references: [id])
 
   messages        Message[]
+  experienceRating ConversationRating?
+}
+
+model ConversationRating {
+  conversationId String       @id
+  score          Int
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
 }
 
 model Message {
@@ -152,6 +179,29 @@ model Message {
 
   conversation      Conversation    @relation(fields: [conversationId], references: [id])
   feedback          MessageFeedback?
+  callbackRequest   CallbackRequest?
+}
+
+enum CallbackStatus {
+  PENDING
+  CALLED
+  CLOSED
+}
+
+model CallbackRequest {
+  id          String         @id @default(cuid())
+  messageId   String         @unique
+  name        String?
+  email       String?
+  phone       String
+  issue       String
+  summary     String
+  status      CallbackStatus @default(PENDING)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  message     Message        @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
 }
 
 model MessageFeedback {

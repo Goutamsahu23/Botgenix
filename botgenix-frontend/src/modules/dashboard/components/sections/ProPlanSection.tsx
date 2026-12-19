@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLoader } from "@/components/BrandLoader";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AwardIcon } from "@/lib/icons";
@@ -65,7 +66,7 @@ export function ProPlanSection() {
         Current plan
       </p>
       <h2 className="mt-1 font-headline text-title-lg">
-        {loading ? "Loading…" : `${planName} Plan`}
+        {loading ? <BrandLoader label="Loading…" size="small" inline /> : `${planName} Plan`}
       </h2>
       <p className="mt-2 text-body-sm text-white/80">
         {isFree

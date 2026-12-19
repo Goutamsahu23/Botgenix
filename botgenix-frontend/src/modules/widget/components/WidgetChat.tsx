@@ -1,16 +1,29 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BrandLoader } from "@/components/BrandLoader";
+import Image from "next/image";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { CSSProperties } from "react";
 import * as chatApi from "@/lib/api/chat";
 import * as widgetApi from "@/lib/api/widget";
 import type { WidgetConfig } from "@/lib/api/widget";
 import { ApiError } from "@/lib/api/errors";
+import { ArrowUpIcon, FileTextIcon } from "@/lib/icons";
+import { CallbackOffer } from "./CallbackOffer";
+import { ConversationRating } from "./ConversationRating";
+import { isClosingMessage } from "./isClosingMessage";
+import "./WidgetChat.css";
+
+const subscribeToFrame = () => () => {};
+const isInFrame = () => window.self !== window.top;
+const isOnServer = () => false;
 
 type ChatBubble = {
   id: string;
   role: "user" | "assistant";
   content: string;
   sources?: string[];
+  callbackMessageId?: string;
 };
 
 type WidgetChatProps = {
@@ -31,15 +44,14 @@ export function WidgetChat({
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [hasReply, setHasReply] = useState(false);
+  const [ratingState, setRatingState] = useState<"idle" | "offered" | "rated" | "dismissed">("idle");
   const [error, setError] = useState<string | null>(null);
-  const [inIframe, setInIframe] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const inIframe = useSyncExternalStore(subscribeToFrame, isInFrame, isOnServer);
+  const transcriptRef = useRef<HTMLDivElement>(null);
+  const activeReply = useRef<AbortController | null>(null);
 
-  const theme = config?.themeColor ?? "#4361EE";
-
-  useEffect(() => {
-    setInIframe(window.self !== window.top);
-  }, []);
+  const theme = config?.themeColor || "#6749db";
 
   const closeWidget = useCallback(() => {
     window.parent.postMessage({ type: "botgenix:close" }, parentOrigin || "*");
@@ -47,6 +59,11 @@ export function WidgetChat({
 
   const bootstrap = useCallback(async () => {
     setLoading(true);
+    setSending(false);
+    setHasReply(false);
+    setRatingState("idle");
+    setInput("");
+    setConfig(null);
     setError(null);
     try {
       const nextConfig = await widgetApi.getPublicConfig(botId);
@@ -77,20 +94,23 @@ export function WidgetChat({
   }, [botId, parentOrigin]);
 
   useEffect(() => {
-    void bootstrap();
+    const timer = window.setTimeout(() => void bootstrap(), 0);
+    return () => {
+      window.clearTimeout(timer);
+      activeReply.current?.abort();
+    };
   }, [bootstrap]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    transcriptRef.current?.scrollTo({ top: transcriptRef.current.scrollHeight });
   }, [messages, sending]);
 
   const onSend = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!token || !conversationId || !input.trim() || sending) return;
+    if (!token || !conversationId || !input.trim() || activeReply.current) return;
 
     const question = input.trim();
     setInput("");
-    setSending(true);
     setError(null);
 
     const userMessage: ChatBubble = {
@@ -98,6 +118,15 @@ export function WidgetChat({
       role: "user",
       content: question,
     };
+    if (hasReply && ratingState === "idle" && isClosingMessage(question)) {
+      setMessages((previous) => [...previous, userMessage]);
+      setRatingState("offered");
+      return;
+    }
+
+    const controller = new AbortController();
+    activeReply.current = controller;
+    setSending(true);
     const assistantId = `assistant-${Date.now()}`;
 
     setMessages((prev) => [
@@ -106,31 +135,55 @@ export function WidgetChat({
       { id: assistantId, role: "assistant", content: "" },
     ]);
 
+    let assembled = "";
+    let visibleLength = 0;
+    let resolveDrain: (() => void) | undefined;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const renderText = (content: string) => {
+      setMessages((prev) => prev.map((message) =>
+        message.id === assistantId ? { ...message, content } : message
+      ));
+    };
+    const timer = window.setInterval(() => {
+      const characters = Array.from(assembled);
+      const remaining = characters.length - visibleLength;
+      if (remaining > 0) {
+        visibleLength += reducedMotion ? remaining : Math.min(remaining, Math.max(1, Math.ceil(remaining / 15)));
+        renderText(characters.slice(0, visibleLength).join(""));
+      }
+      if (visibleLength >= characters.length) resolveDrain?.();
+    }, 26);
+    controller.signal.addEventListener("abort", () => {
+      window.clearInterval(timer);
+      resolveDrain?.();
+    }, { once: true });
+
     try {
-      let assembled = "";
+      let completed = false;
       for await (const eventItem of chatApi.streamMessage(
         { question, conversationId },
         token,
+        controller.signal,
       )) {
         if (eventItem.type === "token") {
           assembled += eventItem.content;
-          setMessages((prev) =>
-            prev.map((message) =>
-              message.id === assistantId
-                ? { ...message, content: assembled }
-                : message,
-            ),
-          );
         }
         if (eventItem.type === "done") {
+          completed = true;
           assembled = eventItem.answer;
-          const sources = [...new Set(eventItem.retrievedChunks.flatMap((chunk) =>
+          if (!controller.signal.aborted && visibleLength < Array.from(assembled).length) {
+            await new Promise<void>((resolve) => { resolveDrain = resolve; });
+          }
+          if (controller.signal.aborted) return;
+          setHasReply(true);
+          const callbackMessageId = eventItem.callbackOffered ? eventItem.messageId : undefined;
+          const sources = callbackMessageId ? [] : [...new Set(eventItem.retrievedChunks.flatMap((chunk) =>
             chunk.fileName && chunk.page ? [`${chunk.fileName}, page ${chunk.page}`] : []
           ))];
           setMessages((prev) =>
             prev.map((message) =>
               message.id === assistantId
-                ? { ...message, content: assembled, sources }
+                ? { ...message, content: assembled, sources, callbackMessageId }
                 : message,
             ),
           );
@@ -139,7 +192,11 @@ export function WidgetChat({
           throw new Error(eventItem.message);
         }
       }
+      if (!completed && !controller.signal.aborted) {
+        throw new Error("The reply was interrupted. Please try again.");
+      }
     } catch (err) {
+      if (controller.signal.aborted) return;
       const message =
         err instanceof ApiError
           ? err.message
@@ -160,137 +217,111 @@ export function WidgetChat({
         ),
       );
     } finally {
-      setSending(false);
+      window.clearInterval(timer);
+      if (activeReply.current === controller) activeReply.current = null;
+      if (!controller.signal.aborted) setSending(false);
     }
   };
 
-  const shellClass = useMemo(
-    () =>
-      embedded
-        ? "flex h-full min-h-0 w-full flex-col overflow-hidden bg-surface"
-        : "mx-auto flex h-[min(720px,100dvh)] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-border bg-surface shadow-xl",
-    [embedded],
-  );
-
-  if (loading) {
-    return (
-      <div className={`${shellClass} items-center justify-center p-6`}>
-        <p className="text-sm text-neutral-500">Starting assistant...</p>
-      </div>
-    );
-  }
-
-  if (error && !config) {
-    return (
-      <div className={`${shellClass} items-center justify-center gap-3 p-6`}>
-        <p className="text-center text-sm text-red-600">{error}</p>
-        <button
-          type="button"
-          onClick={() => void bootstrap()}
-          className="rounded-full px-4 py-2 text-sm font-medium text-white"
-          style={{ backgroundColor: theme }}
-        >
-          Retry
-        </button>
-      </div>
-    );
-  }
-
   return (
-    <div className={shellClass}>
-      <header
-        className="flex shrink-0 items-center gap-3 px-4 py-3 text-white"
-        style={{ backgroundColor: theme }}
-      >
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/20 text-sm font-bold">
-          {(config?.name ?? "B").slice(0, 1).toUpperCase()}
+    <section
+      aria-label={config?.name ? `Chat with ${config.name}` : "Botgenix chat"}
+      className={`widget-chat-shell${embedded ? " widget-chat-embedded" : ""}`}
+      style={{ "--widget-accent": theme } as CSSProperties}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && inIframe) closeWidget();
+      }}
+    >
+      <header className="widget-chat-header">
+        <div className="widget-chat-brand">
+          <Image src="/botgenix-mark.png" alt="" width={20} height={30} />
         </div>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">{config?.name}</p>
-          <p className="text-xs text-white/80">Powered by Botgenix</p>
+        <div className="widget-chat-heading">
+          <h1>{config?.name || "Botgenix chat"}</h1>
+          {config ? <p><span aria-hidden="true" /> AI assistant</p> : null}
         </div>
         {inIframe ? (
-          <button
-            type="button"
-            onClick={closeWidget}
-            aria-label="Close chat"
-            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M6 6l12 12M18 6L6 18"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
+          <button type="button" onClick={closeWidget} aria-label="Close chat" className="widget-chat-close">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
             </svg>
           </button>
         ) : null}
       </header>
 
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-neutral-50 px-4 py-4">
-        {messages.map((message) => (
-          <div
-            key={message.id}
-            className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
-          >
-            <div
-              className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
-                message.role === "user"
-                  ? "text-white"
-                  : "border border-border bg-surface text-neutral-800"
-              }`}
-              style={
-                message.role === "user" ? { backgroundColor: theme } : undefined
-              }
-            >
-              {message.content || (sending ? "..." : "")}
-              {message.sources && message.sources.length > 0 ? (
-                <div className="mt-2 border-t border-border pt-2 text-xs text-neutral-600">
-                  <p className="font-semibold">Sources</p>
-                  <ul className="break-words">
-                    {message.sources.map((source) => <li key={source}>{source}</li>)}
-                  </ul>
-                </div>
-              ) : null}
-            </div>
-          </div>
-        ))}
-        <div ref={bottomRef} />
-      </div>
-
-      {error ? (
-        <div className="shrink-0 border-t border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
-          {error}
+      {loading ? (
+        <div className="widget-chat-state">
+          <BrandLoader label="Starting assistant…" />
         </div>
-      ) : null}
-
-      <form
-        onSubmit={onSend}
-        className="mt-auto flex shrink-0 gap-2 border-t border-border bg-surface p-3"
-      >
-        <input
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          placeholder="Ask a question..."
-          className="flex-1 rounded-full border border-border bg-background px-4 py-2.5 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-primary-400"
-          disabled={sending}
-        />
-        <button
-          type="submit"
-          disabled={sending || !input.trim()}
-          className="rounded-full px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-          style={{ backgroundColor: theme }}
-        >
-          Send
-        </button>
-      </form>
-    </div>
+      ) : !config ? (
+        <div className="widget-chat-state">
+          <p role="alert">{error || "Unable to start the chatbot."}</p>
+          <button type="button" className="widget-chat-retry" onClick={() => void bootstrap()}>Retry</button>
+        </div>
+      ) : (
+        <>
+          <div ref={transcriptRef} className="widget-chat-transcript" role="log" aria-label="Conversation" aria-live="off">
+            {messages.map((message, index) => (
+              <article key={message.id} className={`widget-chat-message widget-chat-message-${message.role}`}>
+                <p className="widget-chat-author">{message.role === "user" ? "You" : config.name}</p>
+                <div className="widget-chat-bubble">
+                  {message.content ? (
+                    <p className="widget-chat-copy">
+                      {message.content}
+                      {sending && index === messages.length - 1 && message.role === "assistant" && !message.callbackMessageId ? (
+                        <span className="widget-chat-caret" aria-hidden="true" />
+                      ) : null}
+                    </p>
+                  ) : sending ? (
+                    <BrandLoader label="Preparing a reply…" size="small" inline />
+                  ) : null}
+                  {message.callbackMessageId && conversationId && token ? (
+                    <CallbackOffer conversationId={conversationId} messageId={message.callbackMessageId} token={token} />
+                  ) : null}
+                  {message.sources?.length ? (
+                    <div className="widget-chat-sources">
+                      <p>Sources</p>
+                      <ul>
+                        {message.sources.map((source) => (
+                          <li key={source}><FileTextIcon aria-hidden="true" className="size-3.5 shrink-0" />{source}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </div>
+              </article>
+            ))}
+          </div>
+          {error ? <p className="widget-chat-error" role="alert">{error}</p> : null}
+          <footer className="widget-chat-footer">
+            {ratingState === "offered" && conversationId && token ? (
+              <ConversationRating
+                conversationId={conversationId}
+                token={token}
+                onDismiss={() => setRatingState("dismissed")}
+                onRated={() => setRatingState("rated")}
+              />
+            ) : null}
+            {ratingState === "rated" ? <p className="widget-rating" role="status">Thanks for rating your chat!</p> : null}
+                <form onSubmit={onSend} className="widget-chat-composer">
+                  <input
+                    aria-label="Your question"
+                    value={input}
+                    onChange={(event) => setInput(event.target.value)}
+                    placeholder="Ask a question…"
+                    disabled={sending}
+                  />
+                  <button type="submit" disabled={sending || !input.trim()} aria-label="Send question" title="Send question">
+                    <ArrowUpIcon aria-hidden="true" className="size-5" />
+                  </button>
+                </form>
+            <div className="widget-chat-credit">
+              <span>Powered by</span>
+              <Image src="/botgenix-wordmark.png" alt="Botgenix" width={60} height={14} />
+            </div>
+          </footer>
+        </>
+      )}
+    </section>
   );
 }

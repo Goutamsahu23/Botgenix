@@ -1,6 +1,7 @@
 export type SidebarIconKey =
   | "layoutDashboard"
   | "bookOpen"
+  | "messageSquare"
   | "sliders"
   | "barChart"
   | "settings"
@@ -42,6 +43,12 @@ export const sidebarContent = {
       label: "Deploy",
       href: "/dashboard/deploy",
       icon: "key" satisfies SidebarIconKey,
+    },
+    {
+      id: "callbacks",
+      label: "Callbacks",
+      href: "/dashboard/callbacks",
+      icon: "messageSquare" satisfies SidebarIconKey,
     },
     {
       id: "settings",

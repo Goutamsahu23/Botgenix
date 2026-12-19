@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLoader } from "@/components/BrandLoader";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useOrg } from "@/components/providers/OrgProvider";
 import { analyticsApi } from "@/lib/api";
@@ -59,7 +60,7 @@ export function AnalyticsPage() {
   );
 
   if (orgLoading || (loading && !overview)) {
-    return <PageState message="Loading analytics…" />;
+    return <BrandLoader label="Loading analytics…" className="min-h-[60vh]" />;
   }
   if (!currentOrgId) {
     return <PageState message="Choose an organization to view analytics." />;
@@ -70,6 +71,7 @@ export function AnalyticsPage() {
   const satisfaction = feedbackTotal
     ? Math.round(((overview?.feedback.thumbsUp ?? 0) / feedbackTotal) * 100)
     : 0;
+  const experience = overview?.experience;
 
   return (
     <div className="workspace-page flex flex-1 flex-col gap-6 lg:gap-7">
@@ -170,6 +172,32 @@ export function AnalyticsPage() {
           </div>
         </section>
       </div>
+
+      <section className="workspace-panel rounded-2xl border border-border bg-surface p-5 lg:p-6">
+        <h2 className="font-headline text-title-md text-neutral-900">Chat experience</h2>
+        <p className="mt-1 text-body-sm text-neutral-500">Ratings submitted by visitors near the end of a chat.</p>
+        {experience?.count && experience.average !== null ? (
+          <div className="mt-5 grid gap-6 sm:grid-cols-[minmax(125px,1fr)_2fr]">
+            <div className="rounded-xl bg-indigo-500/10 p-4">
+              <p className="font-headline text-3xl font-semibold text-neutral-900">{experience.average.toFixed(1)} <span className="text-sm text-neutral-600">/ 5</span></p>
+              <p className="mt-1 text-sm text-neutral-600">{formatNumber(experience.count)} {experience.count === 1 ? "rating" : "ratings"}</p>
+            </div>
+            <ul aria-label="Rating distribution" className="grid gap-2.5">
+              {experience.distribution.map(({ score, count }) => (
+                <li key={score} className="grid grid-cols-[4rem_1fr_auto] items-center gap-3 text-sm text-neutral-600">
+                  <span>{score} {score === 1 ? "star" : "stars"}</span>
+                  <div className="h-2 overflow-hidden rounded-full bg-neutral-100" aria-hidden="true">
+                    <div className="h-full rounded-full bg-indigo-500" style={{ width: `${count / experience.count * 100}%` }} />
+                  </div>
+                  <span className="min-w-6 text-right tabular-nums">{formatNumber(count)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <Empty message="No chat experience ratings in this period." />
+        )}
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <QueryList title="Top queries" empty="No queries yet.">

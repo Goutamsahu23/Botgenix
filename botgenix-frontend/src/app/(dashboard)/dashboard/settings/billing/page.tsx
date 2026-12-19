@@ -1,3 +1,4 @@
+import { BrandLoader } from "@/components/BrandLoader";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BillingPage } from "@/modules/dashboard/components/BillingPage";
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function SettingsBillingRoute() {
   return (
-    <Suspense fallback={<div className="p-8 text-neutral-500">Loading billing…</div>}>
+    <Suspense fallback={<BrandLoader label="Loading billing…" className="min-h-[40vh] p-8 text-neutral-500" />}>
       <BillingPage />
     </Suspense>
   );

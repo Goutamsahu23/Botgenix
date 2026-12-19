@@ -1,4 +1,5 @@
 import { searchPublishedKnowledge } from "@/services/search/knowledge.service";
+import { prisma } from "@/config/database";
 import { recordMessageUsage } from "@/services/usage/usage.service";
 import { assertCanSendMessage } from "@/services/limits/limit.service";
 import { buildSearchQuery } from "@/utils/buildSearchQuery";
@@ -89,18 +90,19 @@ export const prepareTurn = async (
     conversationId
   );
 
-  const hits = await searchWithFallback(
-    organizationId,
-    botId,
-    question,
-    history
-  );
+  const indexedDocument = await prisma.document.findFirst({
+    where: { organizationId, botId, status: "INDEXED" },
+    select: { id: true },
+  });
+  const hits = indexedDocument
+    ? await searchWithFallback(organizationId, botId, question, history)
+    : [];
 
   const retrievedChunks = toRetrievedChunks(hits);
   const context = hits.map((hit) =>
     hit.page ? `[${hit.fileName}, page ${hit.page}]\n${hit.content}` : hit.content
   ).join("\n\n");
-  const shouldCallGroq = hits.length > 0 || history.length > 0;
+  const shouldCallGroq = Boolean(indexedDocument) && (hits.length > 0 || history.length > 0);
 
   return {
     history,

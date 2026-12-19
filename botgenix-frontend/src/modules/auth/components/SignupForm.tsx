@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLoader } from "@/components/BrandLoader";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -137,7 +138,7 @@ export function SignupForm() {
           className="auth-submit"
           title={!agreed ? "Accept the terms to continue" : undefined}
         >
-          {isSubmitting ? "Creating account..." : "Create free account"}
+          {isSubmitting ? <BrandLoader label="Creating account…" size="small" inline /> : "Create free account"}
           <ArrowRightIcon />
         </button>
       </form>

@@ -67,6 +67,7 @@ export type StreamMessageEvent =
       inputTokens: number | null;
       outputTokens: number | null;
       retrievedChunks: RetrievedChunk[];
+      callbackOffered?: boolean;
     }
   | { type: "error"; message: string };
 
@@ -106,6 +107,7 @@ function parseEventBlock(block: string): StreamMessageEvent | null {
 export async function* streamMessage(
   input: SendMessageInput,
   widgetToken: string,
+  signal?: AbortSignal,
 ): AsyncGenerator<StreamMessageEvent> {
   const response = await fetch(`${getApiBaseUrl()}/api/v1/chat/message/stream`, {
     method: "POST",
@@ -115,6 +117,7 @@ export async function* streamMessage(
       ...widgetHeaders(widgetToken),
     },
     body: JSON.stringify(input),
+    signal,
   });
 
   if (!response.ok) {
@@ -145,23 +148,46 @@ export async function* streamMessage(
   const decoder = new TextDecoder();
   let buffer = "";
 
-  while (true) {
-    const { done, value } = await reader.read();
-    buffer += decoder.decode(value, { stream: !done }).replace(/\r\n/g, "\n");
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      buffer += decoder.decode(value, { stream: !done }).replace(/\r\n/g, "\n");
 
-    const blocks = buffer.split("\n\n");
-    buffer = blocks.pop() ?? "";
-    for (const block of blocks) {
-      const event = parseEventBlock(block);
-      if (event) yield event;
+      const blocks = buffer.split("\n\n");
+      buffer = blocks.pop() ?? "";
+      for (const block of blocks) {
+        const event = parseEventBlock(block);
+        if (event) yield event;
+      }
+
+      if (done) break;
     }
 
-    if (done) break;
+    const finalEvent = parseEventBlock(buffer);
+    if (finalEvent) yield finalEvent;
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
   }
-
-  const finalEvent = parseEventBlock(buffer);
-  if (finalEvent) yield finalEvent;
 }
+
+export const requestCallback = (
+  input: { conversationId: string; messageId: string; phone: string; name?: string; email?: string },
+  widgetToken: string,
+) => apiFetch<{ requested: boolean }>("/api/v1/chat/callbacks", {
+  method: "POST",
+  body: input,
+  headers: widgetHeaders(widgetToken),
+  auth: false,
+});
+
+export const rateConversation = (conversationId: string, score: number, widgetToken: string) =>
+  apiFetch<{ score: number }>("/api/v1/chat/ratings", {
+    method: "POST",
+    body: { conversationId, score },
+    headers: widgetHeaders(widgetToken),
+    auth: false,
+  });
 
 export const getHistory = (
   conversationId: string,

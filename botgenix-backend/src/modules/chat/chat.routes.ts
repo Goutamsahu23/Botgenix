@@ -1,6 +1,8 @@
 import { Router } from "express";
 
 import { authenticateChatAccess } from "@/middleware/authenticateChatAccess";
+import { requestCallback } from "@/modules/callbacks/callbacks.routes";
+import { rateConversation } from "./conversationRating.controller";
 import {
   chatGeneralRateLimit,
   chatMessageRateLimit,
@@ -24,5 +26,7 @@ router.post("/message", chatMessageRateLimit, askQuestionController);
 router.post("/message/stream", chatMessageRateLimit, streamMessageController);
 router.get("/history/:conversationId", getHistoryController);
 router.post("/feedback", submitFeedbackController);
+router.post("/ratings", rateConversation);
+router.post("/callbacks", chatMessageRateLimit, requestCallback);
 
 export default router;

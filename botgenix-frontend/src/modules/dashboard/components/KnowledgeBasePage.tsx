@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLoader } from "@/components/BrandLoader";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useOrg } from "@/components/providers/OrgProvider";
@@ -120,7 +121,7 @@ export function KnowledgeBasePage() {
   }
 
   if (botsLoading) {
-    return <div className="p-8 text-neutral-500">Loading bot…</div>;
+    return <BrandLoader label="Loading bot…" className="min-h-[40vh] p-8 text-neutral-500" />;
   }
 
   if (!selectedBot) {
@@ -229,7 +230,7 @@ export function KnowledgeBasePage() {
                   className="btn btn-secondary mt-5 px-5 py-2.5 disabled:opacity-50"
                   onClick={() => inputRef.current?.click()}
                 >
-                  {uploading ? `Uploading ${uploadProgress}%` : "Browse PDF"}
+                  {uploading ? <BrandLoader label={`Uploading ${uploadProgress}%`} size="small" inline /> : "Browse PDF"}
                 </button>
               </div>
             </section>
@@ -250,7 +251,7 @@ export function KnowledgeBasePage() {
               </span>
             </div>
             {loading ? (
-              <p className="text-body-sm text-neutral-500">Loading documents…</p>
+              <BrandLoader label="Loading documents…" size="small" inline />
             ) : documents.length === 0 ? (
               <p className="text-body-sm text-neutral-500">No PDFs uploaded yet.</p>
             ) : (
@@ -269,11 +270,9 @@ export function KnowledgeBasePage() {
                               ? "text-amber-600"
                               : "text-primary-500"
                       }`}>
-                        {document.status === "PENDING"
-                          ? "PENDING…"
-                          : document.status === "PROCESSING"
-                            ? "PROCESSING…"
-                            : document.status}
+                        {document.status === "PENDING" || document.status === "PROCESSING"
+                          ? <BrandLoader label={document.status === "PENDING" ? "Queued…" : "Indexing…"} size="small" inline />
+                          : document.status}
                       </span>
                     </div>
                     <button

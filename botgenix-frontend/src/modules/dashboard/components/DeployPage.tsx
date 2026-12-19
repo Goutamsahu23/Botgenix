@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLoader } from "@/components/BrandLoader";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useOrg } from "@/components/providers/OrgProvider";
 import { apiKeysApi, botsApi, widgetApi } from "@/lib/api";
@@ -136,7 +137,7 @@ export function DeployPage() {
     await navigator.clipboard.writeText(value);
   }
 
-  if (orgLoading || loading) return <State>Loading deployment settings…</State>;
+  if (orgLoading || loading) return <BrandLoader label="Loading deployment settings…" className="min-h-[60vh]" />;
   if (!currentOrgId) return <State>Select an organization to configure deployment.</State>;
 
   return (
@@ -164,7 +165,7 @@ export function DeployPage() {
           <div className="grid gap-6 xl:grid-cols-2">
             <Card title="Allowed domains" description="One hostname or origin per line. Leave empty to use backend defaults.">
               <textarea className="input mt-4 min-h-32 resize-y py-3" placeholder={"example.com\nhttps://app.example.com"} value={domains} onChange={(event) => setDomains(event.target.value)} />
-              <button className="btn btn-primary mt-4 px-5 py-2.5" disabled={working === "domains"} onClick={() => void saveDomains()}>{working === "domains" ? "Saving…" : "Save domains"}</button>
+              <button className="btn btn-primary mt-4 px-5 py-2.5" disabled={working === "domains"} onClick={() => void saveDomains()}>{working === "domains" ? <BrandLoader label="Saving…" size="small" inline /> : "Save domains"}</button>
             </Card>
 
             <Card title="Widget embed" description="Paste this before the closing body tag on your website.">
@@ -173,7 +174,7 @@ export function DeployPage() {
               </div>
               <div className="mt-4 flex flex-wrap gap-3">
                 <button className="btn btn-secondary px-4 py-2" onClick={() => void copy(snippet)}>Copy snippet</button>
-                <button className="btn btn-secondary px-4 py-2" disabled={working === "token"} onClick={() => void mintToken()}>{working === "token" ? "Minting…" : "Mint test token"}</button>
+                <button className="btn btn-secondary px-4 py-2" disabled={working === "token"} onClick={() => void mintToken()}>{working === "token" ? <BrandLoader label="Minting…" size="small" inline /> : "Mint test token"}</button>
               </div>
               {widgetToken && (
                 <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-body-sm text-amber-800">
@@ -187,7 +188,7 @@ export function DeployPage() {
           <Card title="API keys" description="Keys are scoped to the selected bot. New secrets are only shown once.">
             <form className="mt-4 flex flex-col gap-3 sm:flex-row" onSubmit={createKey}>
               <input className="input max-w-md" placeholder="Key name, e.g. Production" value={keyName} onChange={(event) => setKeyName(event.target.value)} required />
-              <button className="btn btn-primary px-5 py-2.5" disabled={working === "key"}>{working === "key" ? "Creating…" : "Create API key"}</button>
+              <button className="btn btn-primary px-5 py-2.5" disabled={working === "key"}>{working === "key" ? <BrandLoader label="Creating…" size="small" inline /> : "Create API key"}</button>
             </form>
             {rawKey && (
               <div className="mt-4 rounded-xl border border-green-200 bg-green-50 p-4 text-body-sm text-green-800">

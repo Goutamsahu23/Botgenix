@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLoader } from "@/components/BrandLoader";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -78,7 +79,7 @@ export function RegisterOrganizationPage() {
   if (authLoading || orgLoading || (user && !ready)) {
     return (
       <div className="grid min-h-dvh place-items-center bg-neutral-50 text-neutral-500">
-        Loading your workspace…
+        <BrandLoader label="Loading your workspace…" size="large" />
       </div>
     );
   }
@@ -86,7 +87,7 @@ export function RegisterOrganizationPage() {
   if (user && ready && memberships.length > 0) {
     return (
       <div className="grid min-h-dvh place-items-center bg-neutral-50 text-neutral-500">
-        Opening dashboard…
+        <BrandLoader label="Opening dashboard…" size="large" />
       </div>
     );
   }

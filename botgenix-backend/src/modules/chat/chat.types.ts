@@ -40,6 +40,7 @@ export type StreamChatEvent =
       inputTokens: number | null;
       outputTokens: number | null;
       retrievedChunks: RetrievedChunk[];
+      callbackOffered: boolean;
     }
   | { type: "error"; message: string };
 

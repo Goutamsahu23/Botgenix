@@ -1,3 +1,6 @@
+import { BrandLoader } from "@/components/BrandLoader";
+import { PreviewConversation } from "./PreviewConversation";
+
 export function ProductPreview() {
   return (
     <div className="product-preview" aria-label="Botgenix product preview">
@@ -48,32 +51,11 @@ export function ProductPreview() {
                 <strong>support-policies.pdf</strong>
                 <small>Indexing knowledge…</small>
               </div>
-              <div className="loading-ring" />
+              <BrandLoader size="small" inline />
             </div>
           </div>
 
-          <div className="preview-chat">
-            <div className="chat-head">
-              <div className="chat-avatar">B</div>
-              <div>
-                <strong>Acme Assistant</strong>
-                <small><i /> Online</small>
-              </div>
-            </div>
-            <div className="chat-body">
-              <div className="chat-bubble bot">Hi! What can I help you find?</div>
-              <div className="chat-bubble user">Can I change plans later?</div>
-              <div className="chat-bubble bot delayed">
-                Absolutely. You can change your plan whenever your needs change.
-                Your new limits apply immediately.
-                <small>From product-guide.pdf</small>
-              </div>
-            </div>
-            <div className="chat-input">
-              <span>Ask a question…</span>
-              <b>↑</b>
-            </div>
-          </div>
+          <PreviewConversation />
         </div>
       </div>
       <div className="preview-float float-one"><span>✓</span> Answer found in your docs</div>
