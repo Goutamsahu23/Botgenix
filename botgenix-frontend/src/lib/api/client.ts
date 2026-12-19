@@ -37,9 +37,10 @@ export async function apiFetch<T>(
 ): Promise<T> {
   const headers = new Headers(options.headers);
   const hasBody = options.body !== undefined;
+  const file = options.body instanceof Blob ? options.body : null;
 
   if (hasBody && !headers.has("content-type")) {
-    headers.set("content-type", "application/json");
+    headers.set("content-type", file?.type || "application/json");
   }
 
   if (options.orgId) {
@@ -53,7 +54,7 @@ export async function apiFetch<T>(
       credentials: "include",
       cache: "no-store",
       headers,
-      body: hasBody ? JSON.stringify(options.body) : undefined,
+      body: file ?? (hasBody ? JSON.stringify(options.body) : undefined),
     },
   );
 

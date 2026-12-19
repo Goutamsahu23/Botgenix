@@ -32,6 +32,7 @@ export type Bot = {
   description: string | null;
   welcomeMessage: string | null;
   themeColor: string | null;
+  logoUrl?: string | null;
   allowedDomains: string[];
   createdAt: string;
 };
@@ -94,6 +95,7 @@ export type SubscriptionSummary = {
     planId: string;
     planName: string;
     planSlug: string;
+    canCustomizeBot: boolean;
     maxBots: number;
     maxDocuments: number;
     maxMessages: number;

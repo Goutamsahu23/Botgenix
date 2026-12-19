@@ -1,6 +1,7 @@
 import { NO_CONTEXT_ANSWER } from "@/modules/chat/chat.constants";
 
 export const GROQ_MODEL = process.env.GROQ_MODEL?.trim() || "qwen/qwen3.8-27b";
+export const GROQ_MAX_COMPLETION_TOKENS = 500;
 
 export const MAX_HISTORY_MESSAGES = 10;
 

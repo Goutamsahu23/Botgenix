@@ -6,6 +6,8 @@ export type WidgetConfig = {
   description: string | null;
   welcomeMessage: string;
   themeColor: string;
+  logoUrl?: string | null;
+  suggestedQuestions?: string[];
   organizationId: string;
 };
 

@@ -11,6 +11,7 @@ type RazorpayOptions = {
   amount: number;
   currency: string;
   name: string;
+  image?: string;
   description: string;
   order_id: string;
   prefill?: { email?: string; name?: string };
@@ -55,10 +56,35 @@ export function loadRazorpayScript() {
 }
 
 export async function openRazorpayCheckout(options: RazorpayOptions) {
-  await loadRazorpayScript();
+  const [, image] = await Promise.all([
+    loadRazorpayScript(),
+    options.image ?? checkoutLogo(),
+  ]);
   if (!window.Razorpay) {
     throw new Error("Razorpay Checkout is unavailable.");
   }
-  const checkout = new window.Razorpay(options);
+  const checkout = new window.Razorpay({ ...options, image });
   checkout.open();
+}
+
+async function checkoutLogo() {
+  if (typeof window === "undefined") return undefined;
+
+  const url = new URL("/botgenix-checkout-mark.png", window.location.origin);
+  if (url.protocol === "https:" && url.hostname !== "localhost") return url.href;
+
+  // An inline image lets the hosted checkout render the logo on local HTTP.
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(3000) });
+    if (!response.ok) return undefined;
+    const logo = await response.blob();
+    return await new Promise<string | undefined>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : undefined);
+      reader.onerror = () => resolve(undefined);
+      reader.readAsDataURL(logo);
+    });
+  } catch {
+    return undefined;
+  }
 }

@@ -18,6 +18,16 @@ export const getOrgSubscriptionWithPlan = async (organizationId: string) => {
   });
 };
 
+export const hasBotCustomization = (subscription: Awaited<ReturnType<typeof getOrgSubscriptionWithPlan>>) =>
+  Boolean(subscription && ACTIVE_SUBSCRIPTION_STATUSES.includes(subscription.status) &&
+    ["pro", "business"].includes(subscription.plan.slug.toLowerCase()));
+
+export const assertCanCustomizeBot = async (organizationId: string) => {
+  if (!hasBotCustomization(await getOrgSubscriptionWithPlan(organizationId))) {
+    throw new PlanLimitError("bot_customization", "Bot customization is available on Pro and Business.");
+  }
+};
+
 export const getOrgLimits = async (
   organizationId: string
 ): Promise<OrgLimits> => {
@@ -38,6 +48,7 @@ export const getOrgLimits = async (
     planId: subscription.planId,
     planName: subscription.plan.name,
     planSlug: subscription.plan.slug,
+    canCustomizeBot: hasBotCustomization(subscription),
     maxBots: subscription.plan.maxBots,
     maxDocuments: subscription.plan.maxDocuments,
     maxMessages: subscription.plan.maxMessages,

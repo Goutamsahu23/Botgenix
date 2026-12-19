@@ -1,5 +1,8 @@
 import { pipelineSteps } from "../../constants/landingContent";
 import { Reveal } from "@/lib/motion/Reveal";
+import { DatabaseIcon, FileTextIcon, LayersIcon, MessageSquareIcon, SearchIcon } from "@/lib/icons";
+
+const pipelineIcons = [FileTextIcon, LayersIcon, DatabaseIcon, SearchIcon, MessageSquareIcon];
 
 export function RagPipelineSection() {
   return (
@@ -14,7 +17,7 @@ export function RagPipelineSection() {
             business knowledge.
           </p>
           <div className="grounded-note">
-            <span>✦</span>
+            <span><FileTextIcon /></span>
             <div>
               <strong>Answers stay close to the source</strong>
               <small>Built from the content you choose to upload.</small>
@@ -24,20 +27,23 @@ export function RagPipelineSection() {
 
         <Reveal className="pipeline-visual" delay={100}>
           <div className="pipeline-beam" aria-hidden />
-          {pipelineSteps.map((step, index) => (
-            <div className="pipeline-step" key={step.label}>
-              <div className="pipeline-node">
-                <span>{index + 1}</span>
-                <i>{["□", "≡", "⌘", "⌕", "✦"][index]}</i>
+          {pipelineSteps.map((step, index) => {
+            const Icon = pipelineIcons[index];
+            return (
+              <div className="pipeline-step" key={step.label}>
+                <div className="pipeline-node">
+                  <span>{index + 1}</span>
+                  <i><Icon /></i>
+                </div>
+                <div>
+                  <strong>{step.label}</strong>
+                  <small>{step.detail}</small>
+                </div>
               </div>
-              <div>
-                <strong>{step.label}</strong>
-                <small>{step.detail}</small>
-              </div>
-            </div>
-          ))}
+            );
+          })}
           <div className="pipeline-answer">
-            <span className="answer-spark">✦</span>
+            <span className="answer-spark"><MessageSquareIcon /></span>
             <p>“Yes—your plan can be changed at any time.”</p>
             <small>Answer composed from the most relevant passage</small>
           </div>

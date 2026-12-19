@@ -1,0 +1,1 @@
+ALTER TABLE "Bot" ADD COLUMN "logoUrl" TEXT, ADD COLUMN "logoPublicId" TEXT;

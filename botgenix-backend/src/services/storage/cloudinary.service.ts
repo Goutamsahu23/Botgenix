@@ -88,6 +88,33 @@ export const downloadObject = async (publicId: string) => {
   return buffer;
 };
 
+export async function uploadLogoObject(publicId: string, body: Buffer) {
+  ensureCloudinary();
+  return new Promise<{ publicId: string; secureUrl: string }>((resolve, reject) => {
+    cloudinary.uploader.upload_stream(
+      {
+        resource_type: "image",
+        public_id: `${cloudinaryFolder}/${publicId}`,
+        allowed_formats: ["png", "jpg", "jpeg", "webp"],
+        transformation: [{ width: 256, height: 256, crop: "limit" }],
+        overwrite: false,
+      },
+      (error, result) => {
+        if (error || !result) {
+          reject(new ValidationError("Could not process this logo. Use a valid PNG, JPEG or WebP image."));
+        } else {
+          resolve({ publicId: result.public_id, secureUrl: result.secure_url });
+        }
+      }
+    ).end(body);
+  });
+}
+
+export async function deleteLogoObject(publicId: string | null) {
+  if (!publicId || !isCloudinaryEnabled()) return;
+  await cloudinary.uploader.destroy(publicId, { resource_type: "image", invalidate: true });
+}
+
 export const deleteObject = async (publicId: string) => {
   if (!isCloudinaryEnabled() || !publicId) return;
 

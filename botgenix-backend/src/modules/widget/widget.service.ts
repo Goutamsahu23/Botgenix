@@ -4,6 +4,8 @@ import { env } from "@/config";
 import { prisma } from "@/config/database";
 import { AuthError, NotFoundError, ValidationError } from "@/errors";
 import { createModuleLogger } from "@/utils/logger";
+import { getOrgSubscriptionWithPlan, hasBotCustomization } from "@/services/limits/limit.service";
+import { suggestBusinessQuestions } from "./widget.suggestions";
 
 const log = createModuleLogger("widget");
 
@@ -24,6 +26,7 @@ export const getPublicWidgetConfig = async (botId: string) => {
       description: true,
       welcomeMessage: true,
       themeColor: true,
+      logoUrl: true,
       allowedDomains: true,
       organizationId: true,
     },
@@ -33,14 +36,26 @@ export const getPublicWidgetConfig = async (botId: string) => {
     throw new NotFoundError("bot");
   }
 
+  const customized = (bot.welcomeMessage !== null || bot.themeColor !== null || bot.logoUrl !== null)
+    && hasBotCustomization(await getOrgSubscriptionWithPlan(bot.organizationId));
+  const documents = await prisma.document.findMany({
+    where: { botId: bot.id, organizationId: bot.organizationId, status: "INDEXED" },
+    orderBy: { createdAt: "desc" },
+    take: 20,
+    select: { fileName: true },
+  });
+  const topicContext = [bot.name, bot.description, ...documents.map(({ fileName }) => fileName)].join(" ");
+
   return {
     botId: bot.id,
     name: bot.name,
     description: bot.description,
     welcomeMessage:
-      bot.welcomeMessage ??
+      (customized ? bot.welcomeMessage : null) ??
       `Hi! I'm ${bot.name}. Ask me anything about our business.`,
-    themeColor: bot.themeColor ?? "#4361EE",
+    themeColor: (customized ? bot.themeColor : null) ?? "#4361EE",
+    logoUrl: customized ? bot.logoUrl : null,
+    suggestedQuestions: suggestBusinessQuestions(topicContext),
     organizationId: bot.organizationId,
   };
 };

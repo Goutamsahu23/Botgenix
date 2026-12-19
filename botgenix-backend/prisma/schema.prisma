@@ -88,6 +88,8 @@ model Bot {
   conversations  Conversation[]
   description      String?
   themeColor       String?
+  logoUrl          String?
+  logoPublicId     String?
   allowedDomains   String[]
   usageDaily       UsageDaily[]
 }

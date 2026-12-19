@@ -40,3 +40,13 @@ export const remove = (id: string, orgId: string) =>
     method: "DELETE",
     orgId,
   });
+
+export const uploadLogo = (id: string, orgId: string, file: File) =>
+  apiFetch<{ logoUrl: string }>(`/api/v1/bots/${encodeURIComponent(id)}/logo`, {
+    method: "PUT", orgId, body: file,
+  });
+
+export const removeLogo = (id: string, orgId: string) =>
+  apiFetch<{ logoUrl: null }>(`/api/v1/bots/${encodeURIComponent(id)}/logo`, {
+    method: "DELETE", orgId,
+  });

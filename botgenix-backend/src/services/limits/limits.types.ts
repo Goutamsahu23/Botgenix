@@ -4,6 +4,7 @@ export type OrgLimits = {
   planId: string;
   planName: string;
   planSlug: string;
+  canCustomizeBot: boolean;
   maxBots: number;
   maxDocuments: number;
   maxMessages: number;

@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { plans } from "../../constants/landingContent";
 import { Reveal } from "@/lib/motion/Reveal";
+import { BotIcon, FileTextIcon, MessageSquareIcon } from "@/lib/icons";
+
+const limitIcons = [BotIcon, FileTextIcon, MessageSquareIcon];
 
 export function PricingTeaserSection() {
   return (
@@ -26,7 +29,10 @@ export function PricingTeaserSection() {
                   <span>/ month</span>
                 </div>
                 <ul>
-                  {plan.limits.map((limit) => <li key={limit}><span>✓</span>{limit}</li>)}
+                  {plan.limits.map((limit, index) => {
+                    const Icon = limitIcons[index];
+                    return <li key={limit}><span><Icon /></span>{limit}</li>;
+                  })}
                 </ul>
                 <Link
                   href="/signup"

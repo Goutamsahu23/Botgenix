@@ -13,8 +13,8 @@ export function HeroSection() {
             No code required <b>·</b> Live in minutes
           </span>
           <h1>
-            Your business
-            <span> answers itself.</span>
+            Your business{" "}
+            <span>answers itself.</span>
           </h1>
           <p>
             Train a helpful chatbot on the PDFs your business already uses,

@@ -1,7 +1,7 @@
 import { groq } from "@/config/groq";
 import { createModuleLogger } from "@/utils/logger";
 
-import { GROQ_MODEL } from "./ai.constants";
+import { GROQ_MAX_COMPLETION_TOKENS, GROQ_MODEL } from "./ai.constants";
 import type { AICompletionResult, ChatMessage } from "./ai.types";
 
 const log = createModuleLogger("groq");
@@ -14,6 +14,7 @@ export const generateAIResponse = async (
   const response = await groq.chat.completions.create({
     model: GROQ_MODEL,
     messages,
+    max_completion_tokens: GROQ_MAX_COMPLETION_TOKENS,
   });
 
   const result = {
@@ -40,6 +41,7 @@ export async function* streamAIResponse(
   const stream = await groq.chat.completions.create({
     model: GROQ_MODEL,
     messages,
+    max_completion_tokens: GROQ_MAX_COMPLETION_TOKENS,
     stream: true,
   });
 

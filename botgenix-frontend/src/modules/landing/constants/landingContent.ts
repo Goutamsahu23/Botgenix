@@ -39,7 +39,7 @@ export const magicSteps = [
     eyebrow: "Deploy",
     title: "Meet customers where they are",
     description:
-      "Style your chat widget, copy one embed snippet, and start answering questions.",
+      "Copy one embed snippet and start answering questions. Pro and Business let you style the widget to match your brand.",
   },
 ] as const;
 

@@ -13,4 +13,4 @@ export const createBotSchema = z.object({
 });
 
 export const updateBotSchema =
-  createBotSchema.partial();
+  createBotSchema.extend({ allowedDomains: z.array(z.string()).optional() }).partial();

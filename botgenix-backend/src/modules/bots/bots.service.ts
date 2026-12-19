@@ -5,11 +5,12 @@ import {
   updateBotRepo,
   deleteBotRepo,
 } from "./bots.repository";
-import { assertCanCreateBot } from "@/services/limits/limit.service";
+import { assertCanCreateBot, assertCanCustomizeBot } from "@/services/limits/limit.service";
 import { NotFoundError } from "@/errors";
 import { createModuleLogger } from "@/utils/logger";
 import type { z } from "zod";
 import type { createBotSchema, updateBotSchema } from "./bots.schema";
+import { cleanUpBotLogo } from "./botLogo.service";
 
 const log = createModuleLogger("bots");
 
@@ -21,6 +22,9 @@ export const createBot = async (
   data: CreateBotInput
 ) => {
   await assertCanCreateBot(organizationId);
+  if (data.welcomeMessage !== undefined || data.themeColor !== undefined) {
+    await assertCanCustomizeBot(organizationId);
+  }
 
   const bot = await createBotRepo(organizationId, {
     name: data.name,
@@ -56,6 +60,9 @@ export const updateBot = async (
   data: UpdateBotInput
 ) => {
   await getBotById(organizationId, botId);
+  if (data.welcomeMessage !== undefined || data.themeColor !== undefined) {
+    await assertCanCustomizeBot(organizationId);
+  }
 
   return updateBotRepo(organizationId, botId, {
     ...(data.name !== undefined ? { name: data.name } : {}),
@@ -74,5 +81,7 @@ export const updateBot = async (
 
 export const deleteBot = async (organizationId: string, botId: string) => {
   await getBotById(organizationId, botId);
-  return deleteBotRepo(organizationId, botId);
+  const deleted = await deleteBotRepo(organizationId, botId);
+  if (deleted) await cleanUpBotLogo(deleted.logoPublicId);
+  return deleted;
 };

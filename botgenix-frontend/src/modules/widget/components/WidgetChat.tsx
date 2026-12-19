@@ -30,12 +30,14 @@ type WidgetChatProps = {
   botId: string;
   parentOrigin?: string;
   embedded?: boolean;
+  onClose?: () => void;
 };
 
 export function WidgetChat({
   botId,
   parentOrigin,
   embedded = false,
+  onClose,
 }: WidgetChatProps) {
   const [config, setConfig] = useState<WidgetConfig | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -49,13 +51,16 @@ export function WidgetChat({
   const [error, setError] = useState<string | null>(null);
   const inIframe = useSyncExternalStore(subscribeToFrame, isInFrame, isOnServer);
   const transcriptRef = useRef<HTMLDivElement>(null);
+  const questionInput = useRef<HTMLInputElement>(null);
   const activeReply = useRef<AbortController | null>(null);
 
   const theme = config?.themeColor || "#6749db";
 
   const closeWidget = useCallback(() => {
-    window.parent.postMessage({ type: "botgenix:close" }, parentOrigin || "*");
-  }, [parentOrigin]);
+    if (onClose) onClose();
+    else window.parent.postMessage({ type: "botgenix:close" }, parentOrigin || "*");
+  }, [onClose, parentOrigin]);
+  const canClose = Boolean(onClose) || inIframe;
 
   const bootstrap = useCallback(async () => {
     setLoading(true);
@@ -102,7 +107,7 @@ export function WidgetChat({
   }, [bootstrap]);
 
   useEffect(() => {
-    transcriptRef.current?.scrollTo({ top: transcriptRef.current.scrollHeight });
+    transcriptRef.current?.scrollTo({ top: messages.length > 1 ? transcriptRef.current.scrollHeight : 0 });
   }, [messages, sending]);
 
   const onSend = async (event: React.FormEvent) => {
@@ -229,18 +234,22 @@ export function WidgetChat({
       className={`widget-chat-shell${embedded ? " widget-chat-embedded" : ""}`}
       style={{ "--widget-accent": theme } as CSSProperties}
       onKeyDown={(event) => {
-        if (event.key === "Escape" && inIframe) closeWidget();
+        if (event.key === "Escape" && canClose) closeWidget();
       }}
     >
       <header className="widget-chat-header">
         <div className="widget-chat-brand">
-          <Image src="/botgenix-mark.png" alt="" width={20} height={30} />
+          {config?.logoUrl ? (
+            <Image src={config.logoUrl} alt="" width={32} height={32} className="size-8 object-contain" unoptimized />
+          ) : (
+            <Image src="/botgenix-mark.png" alt="" width={20} height={30} />
+          )}
         </div>
         <div className="widget-chat-heading">
           <h1>{config?.name || "Botgenix chat"}</h1>
           {config ? <p><span aria-hidden="true" /> AI assistant</p> : null}
         </div>
-        {inIframe ? (
+        {canClose ? (
           <button type="button" onClick={closeWidget} aria-label="Close chat" className="widget-chat-close">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
@@ -303,8 +312,21 @@ export function WidgetChat({
               />
             ) : null}
             {ratingState === "rated" ? <p className="widget-rating" role="status">Thanks for rating your chat!</p> : null}
+            {config.suggestedQuestions?.length ? (
+              <div className="widget-chat-suggestions" role="group" aria-label="Suggested questions">
+                {config.suggestedQuestions.map((question) => (
+                  <button key={question} type="button" disabled={sending} onClick={() => {
+                    setInput(question);
+                    questionInput.current?.focus();
+                  }}>
+                    {question}
+                  </button>
+                ))}
+              </div>
+            ) : null}
                 <form onSubmit={onSend} className="widget-chat-composer">
                   <input
+                    ref={questionInput}
                     aria-label="Your question"
                     value={input}
                     onChange={(event) => setInput(event.target.value)}

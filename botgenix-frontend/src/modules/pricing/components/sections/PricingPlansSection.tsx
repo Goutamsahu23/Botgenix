@@ -132,6 +132,7 @@ export function PricingPlansSection() {
                     <li>✓ {plan.maxDocuments.toLocaleString()} documents</li>
                     <li>✓ {plan.maxMessages.toLocaleString()} messages / month</li>
                     <li>✓ {storage(plan.maxStorageBytes)}</li>
+                    <li>{free ? "Default bot appearance" : "✓ Business logo, custom colors, and welcome message"}</li>
                   </ul>
                   {free ? (
                     <Link href="/signup" className="btn btn-secondary mt-8 w-full py-3 text-center">Get started free</Link>

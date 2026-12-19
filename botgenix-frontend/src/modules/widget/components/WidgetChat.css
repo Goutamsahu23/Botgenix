@@ -1,4 +1,6 @@
 .widget-chat-shell {
+  --widget-night: #10112b;
+  --widget-glow: color-mix(in srgb, var(--widget-accent) 55%, #9584ff);
   display: flex;
   width: 100%;
   max-width: 29rem;
@@ -8,9 +10,9 @@
   margin-inline: auto;
   overflow: hidden;
   border: 1px solid var(--neutral-200);
-  border-radius: 24px;
+  border-radius: 28px;
   background: var(--surface);
-  box-shadow: 0 16px 45px #15163320;
+  box-shadow: 0 24px 64px #15163335;
   color: var(--neutral-900);
 }
 
@@ -30,9 +32,10 @@
   gap: 12px;
   padding: 14px 18px;
   color: #f7f5ff;
+  border-bottom: 1px solid #b6a7ff46;
   background:
-    radial-gradient(ellipse at 92% 0%, color-mix(in srgb, var(--widget-accent) 46%, #17182c), transparent 70%),
-    #17182c;
+    radial-gradient(ellipse at 10% -70%, var(--widget-glow), transparent 79%),
+    linear-gradient(115deg, #22204b, var(--widget-night) 75%);
 }
 
 .widget-chat-brand {
@@ -41,8 +44,10 @@
   height: 43px;
   flex: none;
   place-items: center;
-  border-radius: 13px;
-  background: #f7f3ff;
+  border: 1px solid #f0e8ff;
+  border-radius: 15px;
+  background: linear-gradient(150deg, #fff, #e7deff);
+  box-shadow: 0 0 18px #b7a3ff44;
 }
 
 .widget-chat-heading { min-width: 0; flex: 1; }
@@ -86,9 +91,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 20px 16px;
-  background:
-    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--widget-accent) 10%, transparent), transparent 55%),
-    var(--neutral-50);
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--widget-accent) 12%, transparent), transparent 68%), var(--neutral-50);
 }
 
 .widget-chat-message {
@@ -101,7 +104,7 @@
 .widget-chat-bubble {
   padding: 11px 13px;
   border: 1px solid var(--neutral-200);
-  border-radius: 15px 15px 15px 5px;
+  border-radius: 17px 17px 17px 6px;
   background: var(--surface);
   box-shadow: 0 3px 12px #1516330a;
   font-size: .875rem;
@@ -177,7 +180,32 @@
   overflow-wrap: anywhere;
 }
 
-.widget-chat-footer { flex: none; padding: 10px 14px 9px; border-top: 1px solid var(--neutral-200); }
+.widget-chat-footer { flex: none; padding: 11px 14px 10px; border-top: 1px solid var(--neutral-200); background: var(--surface); }
+.widget-chat-suggestions {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  padding: 3px 2px 6px;
+  margin-bottom: 5px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--neutral-300) transparent;
+}
+.widget-chat-suggestions button {
+  flex: none;
+  padding: 5px 9px;
+  border: 1px solid color-mix(in srgb, var(--widget-glow) 29%, var(--neutral-200));
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--widget-glow) 9%, var(--surface));
+  color: var(--neutral-800);
+  font-size: .75rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.widget-chat-suggestions button:hover:not(:disabled) { background: color-mix(in srgb, var(--widget-glow) 18%, var(--surface)); }
+.widget-chat-suggestions button:focus-visible { outline: 2px solid var(--widget-accent); outline-offset: 1px; }
+.widget-chat-suggestions button:disabled { opacity: .55; cursor: default; }
 .widget-chat-text-button {
   padding: 3px 0;
   color: var(--neutral-600);
@@ -217,9 +245,9 @@
   align-items: center;
   gap: 6px;
   padding: 5px;
-  border: 1px solid var(--neutral-200);
-  border-radius: 14px;
-  background: var(--neutral-50);
+  border: 1px solid color-mix(in srgb, var(--widget-glow) 28%, var(--neutral-200));
+  border-radius: 17px;
+  background: linear-gradient(130deg, color-mix(in srgb, var(--widget-glow) 8%, var(--surface)), var(--surface) 64%);
 }
 .widget-chat-composer:focus-within { outline: 2px solid var(--widget-accent); outline-offset: 1px; }
 .widget-chat-composer input {
@@ -241,6 +269,10 @@
   background: color-mix(in srgb, var(--widget-accent) 45%, #141528);
   color: white;
   cursor: pointer;
+}
+.widget-chat-composer button {
+  border-radius: 12px;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--widget-accent) 60%, #24204e), #24204e);
 }
 .widget-chat-composer button:disabled { opacity: .5; cursor: default; }
 .widget-chat-credit { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 8px; color: var(--neutral-600); font-size: .68rem; }

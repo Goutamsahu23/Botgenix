@@ -1,5 +1,15 @@
 import { industries } from "../../constants/landingContent";
 import { Reveal } from "@/lib/motion/Reveal";
+import { BookOpenIcon, BuildingIcon, HomeIcon, LayoutDashboardIcon, PlusIcon, ShoppingCartIcon } from "@/lib/icons";
+
+const industryIcons = {
+  SaaS: LayoutDashboardIcon,
+  Ecommerce: ShoppingCartIcon,
+  Healthcare: PlusIcon,
+  "Real estate": HomeIcon,
+  Education: BookOpenIcon,
+  Agencies: BuildingIcon,
+};
 
 export function IndustriesSection() {
   return (
@@ -11,20 +21,22 @@ export function IndustriesSection() {
           <p>Botgenix helps customers find it, whatever business you are in.</p>
         </Reveal>
         <div className="industries-list">
-          {industries.map(([name, description], index) => (
-            <Reveal key={name} delay={(index % 3) * 60}>
-              <article className="industry-row">
-                <span className="industry-icon">
-                  {["⌘", "◇", "+", "⌂", "◫", "✦"][index]}
-                </span>
-                <div>
-                  <h3>{name}</h3>
-                  <p>{description}</p>
-                </div>
-                <span className="industry-arrow">↗</span>
-              </article>
-            </Reveal>
-          ))}
+          {industries.map(([name, description], index) => {
+            const Icon = industryIcons[name];
+            return (
+              <Reveal key={name} delay={(index % 3) * 60}>
+                <article className="industry-row">
+                  <span className="industry-icon">
+                    <Icon className="size-5" />
+                  </span>
+                  <div>
+                    <h3>{name}</h3>
+                    <p>{description}</p>
+                  </div>
+                </article>
+              </Reveal>
+            );
+          })}
         </div>
       </div>
     </section>
